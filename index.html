@@ -56,6 +56,12 @@
   .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f1eee8; font-size: 14px; }
   .big { margin: 4px 0; color: var(--orange); font-size: 44px; font-weight: 900; }
   .keys { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #f7f5f0; color: #6b6b75; font-size: 13px; line-height: 1.9; }
+  #profileFields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 16px; }
+  .profileField { display: grid; gap: 5px; color: #55545c; font-size: 13px; font-weight: 700; }
+  .profileField input { min-height: 42px; padding: 8px 10px; border: 2px solid #ebe6dc; border-radius: 10px; font: inherit; }
+  #playerNickname { width: min(250px, 58vw); }
+  #playerColor { width: 70px; padding: 4px; cursor: pointer; }
+  #joinStatus { min-height: 22px; margin: 8px 0 0; color: #b8453f; font-size: 13px; }
   @media (max-width: 600px) {
     #tipline { display: none; }
     #top { left: 10px; top: 10px; padding: 9px 11px; }
@@ -70,6 +76,7 @@
   }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -93,12 +100,22 @@
     <div style="font-size:15px;line-height:1.8">
       🌸 <b>春島</b>櫻花盛開　🎐 <b>夏島</b>碧海祭典<br>
       🍁 <b>秋島</b>楓紅收穫　❄️ <b>冬島</b>雪國溫泉<br>
-      🟠 走進地上的季節圓圈回答題目；答錯可找頭上有「?」的提示角色。<br>
+      🟠 先設定暱稱與角色顏色，加入後角色會出現在中央島並顯示姓名標示牌。<br>
+      走進地上的季節圓圈回答題目；答錯可找頭上有「?」的提示角色。<br>
       💡 按右上角 <b>HELP</b> 或 <b>H 鍵</b>查看提示並請角色帶路。<br>
       🏆 六題都答對即可完成，計分以<b>第一次作答</b>為準。
     </div>
     <div class="keys">方向鍵 / WASD 移動　點擊 / 輕觸地面前往　拖曳旋轉<br>雙指捏合 / 滾輪 / + − 縮放　Q / E 旋轉　R 重設鏡頭　圓圈內按 Space 出題　選項可按 1～4</div>
-    <button class="btn" id="startBtn">開始漫遊</button>
+    <div id="profileFields">
+      <label class="profileField">玩家暱稱（必填，最多 12 字）
+        <input id="playerNickname" type="text" maxlength="12" autocomplete="nickname" placeholder="輸入暱稱">
+      </label>
+      <label class="profileField">角色顏色（請點選色塊）
+        <input id="playerColor" type="color" value="#e8743b">
+      </label>
+    </div>
+    <p id="joinStatus" role="status" aria-live="polite"></p>
+    <button class="btn" id="startBtn">設定完成並加入小鎮</button>
   </div>
 </div>
 <div class="mask ui" id="mEnd"><div class="card" id="endCard"></div></div>
@@ -875,10 +892,24 @@ function animateWalk(ch, amount, dt) {
 }
 function faceTo(ch, dx, dz) { ch.rotation.y = Math.atan2(dx, dz); }
 
-const player = makeChibi({ shirt: 0x1e3d58, pants: 0x233349, hair: 0x34251e, hat: 0xc9a468, hatStyle: 'kasa', accessory: 0x8c433a, obi: 0x9c3d3f, collar: 0xf6edda, pattern: 'seigaiha', patternColor: 0xb6d5d9 });
+function playerAvatarOptions(color) {
+  const primary = new THREE.Color(color).getHex();
+  const shadow = new THREE.Color(primary).multiplyScalar(.62).getHex();
+  const patternColor = new THREE.Color(primary).lerp(new THREE.Color(0xffffff), .58).getHex();
+  return { shirt: primary, pants: shadow, hair: 0x34251e, hat: primary, hatStyle: 'kasa', accessory: primary, obi: primary, collar: 0xf6edda, pattern: 'seigaiha', patternColor };
+}
+let player = makeChibi(playerAvatarOptions('#e8743b'));
 player.position.set(0, .06, 1);
+player.visible = false;
+let localNickname = '';
+let localColor = '#e8743b';
+let isJoined = false;
+let pendingJoin = null;
+let serverFinished = false;
+const remotePlayers = new Map();
 const playerRing = new THREE.Mesh(new THREE.RingGeometry(.48, .62, 24), new THREE.MeshBasicMaterial({ color: 0xe8743b, transparent: true, opacity: .85 }));
 playerRing.rotation.x = -Math.PI / 2; scene.add(playerRing);
+playerRing.visible = false;
 function makeDog() {
   const g = new THREE.Group(), fur = 0xd49a5e, dark = 0x83562f;
   box(.42, .38, .66, fur, 0, .48, 0, g);
@@ -900,7 +931,94 @@ function makeDog() {
   g.userData = { legs, tail, phase: 0 };
   scene.add(g); return g;
 }
-const dog = makeDog(); dog.position.set(0, .06, 2.5);
+const dog = makeDog(); dog.position.set(0, .06, 2.5); dog.visible = false;
+const socketURL = new URLSearchParams(location.search).get('server') || window.MULTIPLAYER_SERVER_URL || `${location.protocol}//${location.hostname}:3000`;
+const socket = window.io(socketURL, { autoConnect: false });
+function removeRemotePlayer(id) {
+  const remote = remotePlayers.get(id);
+  if (!remote) return;
+  scene.remove(remote.model);
+  remotePlayers.delete(id);
+}
+function updateRemotePlayers(players) {
+  if (!Array.isArray(players)) return;
+  const seen = new Set();
+  players.forEach(data => {
+    if (!data || !data.id || data.id === socket.id) return;
+    seen.add(data.id);
+    const color = /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : '#e8743b';
+    let remote = remotePlayers.get(data.id);
+    if (remote && (remote.nickname !== data.nickname || remote.color !== color)) {
+      removeRemotePlayer(data.id);
+      remote = null;
+    }
+    if (!remote) {
+      const model = makeChibi(playerAvatarOptions(color));
+      model.position.set(data.x, .06, data.z);
+      remote = { model, nickname: data.nickname, color, x: data.x, z: data.z, facing: data.facing };
+      remotePlayers.set(data.id, remote);
+    }
+    remote.x = data.x; remote.z = data.z; remote.facing = data.facing;
+  });
+  for (const id of remotePlayers.keys()) if (!seen.has(id)) removeRemotePlayer(id);
+}
+function updateProgressOnServer() {
+  if (!isJoined || !socket.connected || serverFinished) return;
+  const correct = spots.filter(spot => spot.state === 'ok').length;
+  const firstCorrect = spots.filter(spot => spot.first === true).length;
+  socket.emit('progress', { correct, firstCorrect });
+  if (correct === 6) serverFinished = true;
+}
+function hideLocalPlayer() {
+  isJoined = false;
+  player.visible = false;
+  playerRing.visible = false;
+  dog.visible = false;
+  $('mIntro').classList.add('on');
+}
+socket.on('connect', () => {
+  $('joinStatus').textContent = '';
+  if (pendingJoin && !isJoined) socket.emit('join', pendingJoin);
+});
+socket.on('joined', data => {
+  if (!pendingJoin) return;
+  localNickname = pendingJoin.nickname;
+  localColor = pendingJoin.color;
+  serverFinished = false;
+  scene.remove(player);
+  player = makeChibi(playerAvatarOptions(localColor));
+  player.position.set(data.x, .06, data.z);
+  player.visible = true;
+  playerRing.material.color.set(localColor);
+  playerRing.visible = true;
+  dog.position.set(data.x, .06, data.z + 1.5);
+  dog.visible = true;
+  isJoined = true;
+  $('joinStatus').textContent = '';
+  $('mIntro').classList.remove('on');
+});
+socket.on('positions', updateRemotePlayers);
+socket.on('error', data => {
+  $('joinStatus').textContent = data?.message || '多人連線發生錯誤，請再試一次。';
+});
+socket.on('connect_error', () => {
+  $('joinStatus').textContent = '無法連上多人伺服器，請確認伺服器已啟動。';
+});
+socket.on('disconnect', () => {
+  hideLocalPlayer();
+  $('joinStatus').textContent = '連線中斷，請重新加入遊戲。';
+});
+socket.on('reset', () => {
+  hideLocalPlayer();
+  serverFinished = false;
+  spots.forEach(spot => { spot.state = null; spot.first = null; spot.wasIn = false; });
+  UI.refresh();
+  $('joinStatus').textContent = '老師已開啟新一局，請再次確認設定並加入。';
+});
+setInterval(() => {
+  if (!isJoined || !socket.connected) return;
+  socket.emit('move', { x: player.position.x, z: player.position.z, facing: player.rotation.y });
+}, 100);
 
 const spots = [
   { id: 1, name: 'Live Server 橋頭', x: -4.4, z: 4.8, island: '中央島', tint: 0xb8453f },
@@ -1013,6 +1131,7 @@ const UI = {
     spot.quizBusy = false;
     UI.cur = correct ? null : spot;
     UI.refresh();
+    updateProgressOnServer();
   },
   close(id) {
     $(id).classList.remove('on');
@@ -1059,7 +1178,19 @@ const UI = {
   },
 };
 UI.refresh();
-$('startBtn').onclick = () => UI.close('mIntro');
+let hasChosenColor = false;
+$('playerColor').addEventListener('input', () => { hasChosenColor = true; $('joinStatus').textContent = ''; });
+$('playerColor').addEventListener('change', () => { hasChosenColor = true; $('joinStatus').textContent = ''; });
+$('startBtn').onclick = () => {
+  const nickname = $('playerNickname').value.trim();
+  const color = $('playerColor').value.toUpperCase();
+  if (!nickname || [...nickname].length > 12) { $('joinStatus').textContent = '請輸入 1 至 12 個字的暱稱。'; return; }
+  if (!hasChosenColor) { $('joinStatus').textContent = '請先點選色塊設定角色顏色。'; return; }
+  pendingJoin = { nickname, characterId: 0, color };
+  $('joinStatus').textContent = '正在加入多人遊戲…';
+  if (socket.connected) socket.emit('join', pendingJoin);
+  else socket.connect();
+};
 $('helpBtn').onclick = () => UI.help();
 addEventListener('keydown', event => {
   if ($('mQuiz').classList.contains('on')) {
@@ -1069,7 +1200,10 @@ addEventListener('keydown', event => {
     return;
   }
   if (event.key === 'Enter' && $('mIntro').classList.contains('on')) $('startBtn').click();
-  if (event.key === 'Escape') ['mHelp', 'mIntro'].forEach(id => UI.close(id));
+  if (event.key === 'Escape') {
+    UI.close('mHelp');
+    if (isJoined) UI.close('mIntro');
+  }
   if ((event.key === 'h' || event.key === 'H') && !UI.open()) UI.help();
 });
 
@@ -1247,6 +1381,14 @@ new p5(p => {
       faceTo(player, mx, mz); animateWalk(player, 1, dt);
     } else animateWalk(player, 0, dt);
     playerRing.position.set(player.position.x, .1, player.position.z);
+    remotePlayers.forEach(remote => {
+      const dx = remote.x - remote.model.position.x, dz = remote.z - remote.model.position.z;
+      remote.model.position.x += dx * (1 - Math.exp(-dt * 12));
+      remote.model.position.z += dz * (1 - Math.exp(-dt * 12));
+      const angle = Math.atan2(Math.sin(remote.facing - remote.model.rotation.y), Math.cos(remote.facing - remote.model.rotation.y));
+      remote.model.rotation.y += angle * (1 - Math.exp(-dt * 12));
+      animateWalk(remote.model, Math.hypot(dx, dz) > .015 ? 1 : 0, dt);
+    });
 
     const behindX = Math.sin(player.rotation.y), behindZ = Math.cos(player.rotation.y);
     const dogX = player.position.x - behindX * 1.45, dogZ = player.position.z - behindZ * 1.45;
@@ -1317,6 +1459,19 @@ new p5(p => {
     p.stroke(255); p.strokeWeight(2); p.line(x, y, x, y + 12); p.noStroke();
     return { x: left, y: top, w: width, h: height };
   }
+  function drawPlayerNames() {
+    const drawName = (x, z, nickname, color) => {
+      const point = toScreen(x, 2.8, z);
+      p.textSize(13); p.textStyle(p.BOLD);
+      const width = p.textWidth(nickname) + 26, left = point.x - width / 2, top = point.y - 36;
+      p.noStroke(); p.fill(0, 0, 0, 50); p.rect(left + 1, top + 3, width, 27, 14);
+      p.fill(color); p.rect(left, top, width, 27, 14);
+      p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.text(nickname, point.x, top + 13.5);
+      p.triangle(point.x - 5, top + 25, point.x + 5, top + 25, point.x, top + 32);
+    };
+    if (isJoined) drawName(player.position.x, player.position.z, localNickname, localColor);
+    remotePlayers.forEach(remote => drawName(remote.model.position.x, remote.model.position.z, remote.nickname, remote.color));
+  }
   function drawHUD(t) {
     p.clear(); clickTargets.length = 0;
     const compactOverview = p.width < 600 && viewSize > 42;
@@ -1328,7 +1483,7 @@ new p5(p => {
       p.noStroke(); p.fill(38, 38, 44, 205); p.rect(x, y, w, h, 15);
       p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.text(label, point.x, y + h / 2);
     });
-    if (compactOverview) return;
+    if (compactOverview) { drawPlayerNames(); return; }
     spots.forEach(spot => {
       const point = toScreen(spot.x, 2.3, spot.z);
       const label = pill(point.x, point.y + Math.sin(t * 2 + spot.id) * 2.5, `第${spot.id}題 ${spot.name}`, String(spot.id), spot.state, spot.tint);
@@ -1346,6 +1501,7 @@ new p5(p => {
       p.triangle(point.x - 5, top + 25, point.x + 5, top + 25, point.x, top + 32);
       clickTargets.push({ x: left, y: top, w, h: 26, helper });
     });
+    drawPlayerNames();
   }
   p.draw = () => {
     const dt = Math.min(p.deltaTime / 1000, .05), t = p.millis() / 1000;

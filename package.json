@@ -1,0 +1,14 @@
+{
+  "name": "island-town-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "以 Express 與 Socket.IO 建立的多人遊戲伺服器",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1"
+  }
+}

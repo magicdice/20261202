@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>五島四季｜多人連線測試</title>
+  <style>
+    body { max-width: 760px; margin: 32px auto; padding: 0 16px; color: #292a31; font-family: system-ui, sans-serif; }
+    section { margin: 16px 0; padding: 16px; border: 1px solid #ddd; border-radius: 12px; }
+    label { display: inline-block; margin: 6px; }
+    input, select, button { padding: 8px; }
+    button { cursor: pointer; }
+    pre { min-height: 48px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .status { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>五島四季｜多人連線測試</h1>
+  <p>此頁面用來測試伺服器的加入、移動、答題進度與老師重設事件。</p>
+  <p><a href="/game">開啟五島四季 3D 多人遊戲</a></p>
+  <section>
+    <h2>加入遊戲</h2>
+    <label>暱稱 <input id="nickname" maxlength="12" value="玩家"></label>
+    <label>角色編號
+      <select id="characterId">
+        <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+        <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+      </select>
+    </label>
+    <label>角色顏色 <input id="color" type="color" value="#e8743b"></label>
+    <button id="join">加入</button>
+    <p class="status" id="status">連線中…</p>
+  </section>
+  <section>
+    <h2>位置同步</h2>
+    <label>X <input id="x" type="number" min="-100" max="100" step="0.5" value="0"></label>
+    <label>Z <input id="z" type="number" min="-100" max="100" step="0.5" value="0"></label>
+    <label>面向（弧度） <input id="facing" type="number" min="-6.283185307" max="6.283185307" step="0.1" value="0"></label>
+    <button id="move">送出位置</button>
+    <pre id="positions">尚無玩家位置。</pre>
+  </section>
+  <section>
+    <h2>答題進度</h2>
+    <label>答對題數 <input id="correct" type="number" min="0" max="6" value="0"></label>
+    <label>第一次就答對 <input id="firstCorrect" type="number" min="0" max="6" value="0"></label>
+    <button id="progress">送出進度</button>
+  </section>
+  <section>
+    <h2>排行榜</h2>
+    <pre id="rank">等待排行榜資料…</pre>
+  </section>
+  <section>
+    <h2>老師重設</h2>
+    <label>老師密碼 <input id="password" type="password" autocomplete="current-password"></label>
+    <button id="reset">重設本局</button>
+  </section>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io(); // 連線至同源的 Socket.IO 伺服器。
+    const byId = id => document.getElementById(id); // 以識別碼取得頁面元素。
+    const send = (event, data) => socket.emit(event, data); // 傳送指定遊戲事件。
+    socket.on('connect', () => { byId('status').textContent = `已連線：${socket.id}`; }); // 顯示連線狀態。
+    socket.on('disconnect', () => { byId('status').textContent = '連線已中斷'; }); // 顯示斷線狀態。
+    socket.on('joined', data => { byId('status').textContent = `已加入：${data.id}；本局開始時間 ${new Date(data.roundStartedAt).toLocaleTimeString()}`; }); // 顯示加入成功。
+    socket.on('error', data => { byId('status').textContent = `錯誤：${data.message}`; }); // 顯示伺服器驗證錯誤。
+    socket.on('reset', () => { byId('status').textContent = '老師已重設本局，請重新加入。'; }); // 顯示本局重設通知。
+    socket.on('positions', data => { byId('positions').textContent = JSON.stringify(data, null, 2); }); // 顯示目前在線玩家位置。
+    socket.on('rank', data => { byId('rank').textContent = JSON.stringify(data, null, 2); }); // 顯示伺服器排行榜。
+    byId('join').addEventListener('click', () => send('join', { nickname: byId('nickname').value, characterId: Number(byId('characterId').value), color: byId('color').value })); // 傳送暱稱、角色與顏色。
+    byId('move').addEventListener('click', () => send('move', { x: Number(byId('x').value), z: Number(byId('z').value), facing: Number(byId('facing').value) })); // 傳送位置事件。
+    byId('progress').addEventListener('click', () => send('progress', { correct: Number(byId('correct').value), firstCorrect: Number(byId('firstCorrect').value) })); // 傳送答題進度。
+    byId('reset').addEventListener('click', () => send('reset', { password: byId('password').value })); // 傳送老師重設事件。
+  </script>
+</body>
+</html>
