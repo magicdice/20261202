@@ -1,0 +1,1359 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>五島四季・日式小鎮漫遊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+  :root { --water: #bfe6ee; --ink: #292a31; --orange: #e8743b; --yellow: #f2c230; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--water); color: var(--ink); }
+  body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  canvas { position: fixed; inset: 0; display: block; z-index: 0; }
+  #hud canvas { z-index: 2; touch-action: none; }
+  button { font: inherit; }
+  .ui { position: fixed; z-index: 5; }
+  #top { left: 16px; top: 16px; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.95); box-shadow: 0 6px 18px #26262c20; }
+  #top h1 { margin: 0 0 2px; font-size: 19px; font-weight: 900; }
+  #top small { color: #6b6b75; font-size: 13px; }
+  #dots { display: flex; gap: 6px; margin-top: 8px; }
+  #dots span { width: 24px; height: 24px; border-radius: 50%; background: #e4e0d8; color: #777; font: 700 12px/24px sans-serif; text-align: center; }
+  #dots span.ok { background: #5fae6e; color: #fff; }
+  #dots span.bad { background: #d9483b; color: #fff; }
+  #helpBtn { top: 16px; right: 16px; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--yellow); color: var(--ink); font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #c99b17, 0 8px 18px #26262c25; }
+  #helpBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c99b17; }
+  #near { left: 50%; bottom: 16px; width: min(520px, calc(100vw - 32px)); padding: 14px 18px; transform: translateX(-50%); border-top: 6px solid var(--yellow); border-radius: 18px; background: #fff; box-shadow: 0 10px 30px #26262c30; display: none; }
+  #near .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  #near .av, .hcard .av { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 900; }
+  #near b { font-size: 17px; }
+  #near em, .hcard em { padding: 2px 9px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-style: normal; }
+  #near ul, .hcard ul { margin: 4px 0 0; padding-left: 20px; color: #44444c; font-size: 14px; line-height: 1.65; }
+  #tipline { left: 50%; bottom: 14px; transform: translateX(-50%); color: #26262cb3; font-size: 13px; white-space: nowrap; pointer-events: none; }
+  .mask { position: fixed; z-index: 9; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: #26262c75; }
+  .mask.on { display: flex; }
+  .card { width: min(580px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 24px; border-radius: 22px; background: #fff; box-shadow: 0 20px 50px #0004; }
+  .card .tag { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 13px; font-weight: 700; }
+  .card h2 { margin: 10px 0 14px; font-size: 20px; line-height: 1.5; }
+  .opt { display: flex; width: 100%; gap: 10px; align-items: flex-start; margin-bottom: 9px; padding: 11px 14px; border: 2px solid #ebe6dc; border-radius: 14px; background: #faf8f4; color: var(--ink); text-align: left; cursor: pointer; line-height: 1.5; }
+  .opt:hover { border-color: var(--orange); }
+  .opt i { display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-style: normal; }
+  .opt.ok { border-color: #5fae6e; background: #eef8f0; }
+  .opt.ok i { background: #5fae6e; }
+  .opt.bad { border-color: #d9483b; background: #fdf0ee; }
+  .opt.bad i { background: #d9483b; }
+  .opt:disabled { cursor: default; }
+  .fb { display: none; margin-top: 6px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.65; }
+  .fb.ok { display: block; background: #eef8f0; }
+  .fb.bad { display: block; background: #fff6e0; }
+  .btn { margin-top: 14px; padding: 11px 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; cursor: pointer; }
+  .btn.alt { margin-left: 8px; background: #f1eee8; color: var(--ink); }
+  .hcard { display: flex; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border: 2px solid #f1eee8; border-radius: 16px; }
+  .hcard .go { flex: none; align-self: center; margin-left: auto; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--yellow); font-weight: 700; cursor: pointer; }
+  .hcard b { font-size: 16px; }
+  .hcard small { display: block; color: #7b7b86; font-size: 12px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f1eee8; font-size: 14px; }
+  .big { margin: 4px 0; color: var(--orange); font-size: 44px; font-weight: 900; }
+  .keys { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #f7f5f0; color: #6b6b75; font-size: 13px; line-height: 1.9; }
+  @media (max-width: 600px) {
+    #tipline { display: none; }
+    #top { left: 10px; top: 10px; padding: 9px 11px; }
+    #top h1 { font-size: 15px; }
+    #top small { font-size: 11px; }
+    #dots { gap: 4px; margin-top: 6px; }
+    #dots span { width: 20px; height: 20px; line-height: 20px; }
+    #helpBtn { top: 10px; right: 10px; padding: 9px 12px; font-size: 13px; }
+    .card { padding: 18px; }
+    .hcard { gap: 8px; padding: 10px; }
+    .hcard .go { padding: 7px 9px; }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="hud"></div>
+<div class="ui" id="top">
+  <h1>五島四季・日式小鎮漫遊</h1>
+  <small id="stat">答題 0 / 6　第一次就答對 0 題</small>
+  <div id="dots"></div>
+</div>
+<button class="ui" id="helpBtn">💡 HELP 提示角色</button>
+<div class="ui" id="near"></div>
+<div class="ui" id="tipline">點擊地面移動　走進季節島的圓圈開始答題　拖曳旋轉・雙指捏合 / 滾輪縮放</div>
+<div class="mask ui" id="mQuiz"><div class="card" id="quizCard"></div></div>
+<div class="mask ui" id="mHelp"><div class="card" id="helpCard"></div></div>
+<div class="mask ui on" id="mIntro">
+  <div class="card">
+    <span class="tag">五島四季｜日式小鎮探索</span>
+    <h2>歡迎來到五島四季！<br>從中央小鎮出發，漫遊春夏秋冬四座島嶼。</h2>
+    <div style="font-size:15px;line-height:1.8">
+      🌸 <b>春島</b>櫻花盛開　🎐 <b>夏島</b>碧海祭典<br>
+      🍁 <b>秋島</b>楓紅收穫　❄️ <b>冬島</b>雪國溫泉<br>
+      🟠 走進地上的季節圓圈回答題目；答錯可找頭上有「?」的提示角色。<br>
+      💡 按右上角 <b>HELP</b> 或 <b>H 鍵</b>查看提示並請角色帶路。<br>
+      🏆 六題都答對即可完成，計分以<b>第一次作答</b>為準。
+    </div>
+    <div class="keys">方向鍵 / WASD 移動　點擊 / 輕觸地面前往　拖曳旋轉<br>雙指捏合 / 滾輪 / + − 縮放　Q / E 旋轉　R 重設鏡頭　圓圈內按 Space 出題　選項可按 1～4</div>
+    <button class="btn" id="startBtn">開始漫遊</button>
+  </div>
+</div>
+<div class="mask ui" id="mEnd"><div class="card" id="endCard"></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $ = id => document.getElementById(id);
+const COLORS = {
+  sky: 0xbfe6ee, water: 0x8fd3e0, side: 0xb9ae9d, wood: 0x79563f,
+  dark: 0x403f46, white: 0xf7f4ee, red: 0xb8453f, gold: 0xe7bd50,
+  spring: [0xf5afc6, 0xa8d58a, 0xfad9e4, 0xf7f0e2],
+  summer: [0x47b7c9, 0x58a85b, 0xe5f5ee, 0xe66a58],
+  autumn: [0xc85c42, 0xe2a84b, 0x8c4a3e, 0xe9d59b],
+  winter: [0xcbe8f5, 0xffffff, 0x385b79, 0xe66b56],
+};
+const SEASONS = [
+  { key: 'spring', name: '春島・櫻花之町', x: 0, z: -21, ground: 0xf5bfd2, colors: COLORS.spring, flower: 0xf7a9c2 },
+  { key: 'summer', name: '夏島・碧海祭之島', x: 21, z: 0, ground: 0x79c8cd, colors: COLORS.summer, flower: 0x65b963 },
+  { key: 'autumn', name: '秋島・楓紅之町', x: 0, z: 21, ground: 0xdda55d, colors: COLORS.autumn, flower: 0xc85c42 },
+  { key: 'winter', name: '冬島・雪國町', x: -21, z: 0, ground: 0xddf1f7, colors: COLORS.winter, flower: 0xeefaff },
+];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.domElement.style.zIndex = '0';
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(COLORS.sky);
+let viewSize = 58;
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 300);
+const CAM_DIST = 82;
+const YAW0 = Math.PI / 4, PITCH0 = Math.atan(1 / Math.SQRT2);
+let camYaw = YAW0, camPitch = PITCH0, yawTarget = YAW0, pitchTarget = PITCH0;
+let zoomTarget = 58;
+const PITCH_MIN = 20 * Math.PI / 180, PITCH_MAX = 70 * Math.PI / 180;
+function fitCamera() {
+  const aspect = innerWidth / innerHeight;
+  const vertical = Math.max(viewSize, viewSize * 1.1 / aspect);
+  camera.left = -vertical * aspect / 2;
+  camera.right = vertical * aspect / 2;
+  camera.top = vertical / 2;
+  camera.bottom = -vertical / 2;
+  camera.updateProjectionMatrix();
+}
+fitCamera();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9fbfa0, 1.65));
+const sun = new THREE.DirectionalLight(0xfff2dd, 2.0);
+sun.position.set(12, 35, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 140 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+const materialCache = new Map();
+function material(color, extra = {}) {
+  const key = `${color}:${JSON.stringify(extra)}`;
+  if (!materialCache.has(key)) materialCache.set(key, new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra }));
+  return materialCache.get(key);
+}
+function box(w, h, d, color, x, y, z, parent = scene, opts = {}) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material(color, opts));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function cylinder(rt, rb, h, color, x, y, z, parent = scene, segments = 8) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, segments), material(color));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function ball(r, color, x, y, z, parent = scene, detail = 1) {
+  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(r, detail), material(color));
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function texture(draw, repeatX = 1, repeatY = 1) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  draw(canvas.getContext('2d'));
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+const signMaterials = new Map();
+function signMaterial(text, background, ink, vertical = false) {
+  const key = `${text}:${background}:${ink}:${vertical}`;
+  if (!signMaterials.has(key)) {
+    const canvas = document.createElement('canvas');
+    canvas.width = vertical ? 128 : 512;
+    canvas.height = vertical ? 384 : 144;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = `#${background.toString(16).padStart(6, '0')}`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = `#${ink.toString(16).padStart(6, '0')}`;
+    ctx.lineWidth = 8; ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const chars = [...text];
+    if (vertical) {
+      ctx.font = `bold ${Math.min(96, 330 / chars.length)}px serif`;
+      chars.forEach((char, index) => ctx.fillText(char, 64, 64 + index * 128));
+    } else {
+      ctx.font = `bold ${Math.min(86, 450 / chars.length)}px serif`;
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+    }
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    signMaterials.set(key, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+  }
+  return signMaterials.get(key);
+}
+function tileTexture(base, accent, pattern = 'grid') {
+  return texture(ctx => {
+    ctx.fillStyle = `#${base.toString(16).padStart(6, '0')}`;
+    ctx.fillRect(0, 0, 128, 128);
+    if (pattern === 'grid') {
+      ctx.strokeStyle = `#${accent.toString(16).padStart(6, '0')}`;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.strokeRect(0, 0, 64, 64);
+      ctx.strokeRect(64, 64, 64, 64);
+    } else if (pattern === 'grass') {
+      const shades = ['#b5d881', '#8dbd69', '#5f9251'];
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * 128, y = Math.random() * 128;
+        ctx.strokeStyle = shades[i % shades.length];
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 3);
+        ctx.lineTo(x + (Math.random() - .5) * 5, y - 3);
+        ctx.stroke();
+      }
+    } else if (pattern === 'snow') {
+      ctx.fillStyle = `#${accent.toString(16).padStart(6, '0')}`;
+      for (let i = 0; i < 48; i++) {
+        const x = Math.random() * 128, y = Math.random() * 128;
+        ctx.beginPath();
+        ctx.arc(x, y, 1 + Math.random() * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#d8eaf0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 12; i++) {
+        const x = Math.random() * 128, y = Math.random() * 128;
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y);
+        ctx.lineTo(x + 3, y);
+        ctx.moveTo(x, y - 3);
+        ctx.lineTo(x, y + 3);
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = `#${accent.toString(16).padStart(6, '0')}`;
+      for (let i = 0; i < 38; i++) {
+        const x = Math.random() * 128, y = Math.random() * 128;
+        ctx.beginPath(); ctx.arc(x, y, 2 + Math.random() * 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }, 4, 4);
+}
+const walkRects = [];
+const blockRects = [];
+const blockCircles = [];
+function addRect(list, x0, x1, z0, z1) { list.push({ x0, x1, z0, z1 }); }
+function walkable(x, z) { return walkRects.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1); }
+function isFree(x, z, radius = 0.32) {
+  if (!walkable(x, z)) return false;
+  if (blockCircles.some(o => Math.hypot(o.x - x, o.z - z) < o.r + radius)) return false;
+  return !blockRects.some(b => x > b.x0 - radius && x < b.x1 + radius && z > b.z0 - radius && z < b.z1 + radius);
+}
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), material(COLORS.water));
+water.rotation.x = -Math.PI / 2;
+water.position.y = -1.15;
+water.receiveShadow = true;
+scene.add(water);
+const waterMarks = [];
+for (let i = 0; i < 48; i++) {
+  const mark = box(1.2 + Math.random() * 2.2, 0.018, 0.1, 0xd8f1f5, (Math.random() - .5) * 100, -1.08, (Math.random() - .5) * 100);
+  mark.castShadow = false;
+  mark.userData.phase = Math.random() * Math.PI * 2;
+  waterMarks.push(mark);
+}
+
+const islandDefs = [
+  { key: 'center', name: '中央島・四季交流小鎮', x: 0, z: 0, size: 18, ground: 0x78a85d, edge: 0xb9ae9d, accent: 0xb5d881, pattern: 'grass' },
+  ...SEASONS.map(s => ({ ...s, size: 16, ground: s.key === 'winter' ? 0xf2f8fb : s.ground, edge: 0xb9ae9d, accent: s.key === 'winter' ? 0xc3deea : s.colors[0], pattern: s.key === 'winter' ? 'snow' : 'speckle' })),
+];
+const islandLabels = [];
+for (const island of islandDefs) {
+  const { x, z, size } = island;
+  box(size, 1.2, size, island.edge, x, -0.6, z);
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(size, 0.07, size),
+    new THREE.MeshLambertMaterial({ map: tileTexture(island.ground, island.accent, island.pattern) })
+  );
+  top.position.set(x, 0.035, z);
+  top.receiveShadow = true;
+  scene.add(top);
+  const stripe = texture(ctx => {
+    ctx.fillStyle = '#f2c230'; ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#36363b';
+    for (let n = -128; n < 256; n += 56) {
+      ctx.beginPath(); ctx.moveTo(n, 128); ctx.lineTo(n + 24, 128); ctx.lineTo(n + 88, 0); ctx.lineTo(n + 64, 0); ctx.fill();
+    }
+  }, size, 1);
+  const front = new THREE.Mesh(new THREE.BoxGeometry(size, .27, .035), new THREE.MeshLambertMaterial({ map: stripe }));
+  front.position.set(x, -.28, z + size / 2 + .02); scene.add(front);
+  const side = new THREE.Mesh(new THREE.BoxGeometry(.035, .27, size), new THREE.MeshLambertMaterial({ map: stripe }));
+  side.position.set(x + size / 2 + .02, -.28, z); scene.add(side);
+  addRect(walkRects, x - size / 2 + .35, x + size / 2 - .35, z - size / 2 + .35, z + size / 2 - .35);
+  islandLabels.push(island);
+}
+
+function bridge(cx, cz, length, horizontal, railColor, deckColor, snow = false) {
+  const group = new THREE.Group();
+  group.position.set(cx, 0, cz);
+  if (!horizontal) group.rotation.y = Math.PI / 2;
+  box(length, .2, 2.6, deckColor, 0, -.02, 0, group);
+  if (snow) {
+    box(length, .035, 2.45, 0xf6fdff, 0, .1, 0, group);
+    for (let n = -length / 2 + .25; n < length / 2; n += .5) box(.025, .012, 2.42, 0xb8dce8, n, .123, 0, group);
+  } else {
+    const plankColors = [deckColor, new THREE.Color(deckColor).multiplyScalar(.88).getHex(), new THREE.Color(deckColor).multiplyScalar(1.08).getHex()];
+    let plank = 0;
+    for (let n = -length / 2 + .2; n < length / 2; n += .42) {
+      box(.39, .04, 2.48, plankColors[plank % plankColors.length], n, .061, 0, group);
+      box(.025, .012, 2.46, 0x493d35, n + .2, .084, 0, group);
+      for (const side of [-1, 1]) cylinder(.018, .018, .018, 0xd7b982, n, .084, side * 1.12, group, 6);
+      plank++;
+    }
+  }
+  for (const side of [-1, 1]) box(length + .25, .22, .18, 0x493d35, 0, -.17, side * 1.04, group);
+  for (const side of [-1, 1]) {
+    const railX = [-length / 2 + .12, -length / 4, 0, length / 4, length / 2 - .12];
+    const topPoints = railX.map((x, i) => new THREE.Vector3(x, [ .82, 1.04, 1.13, 1.04, .82 ][i], side * 1.17));
+    const lowerPoints = railX.map((x, i) => new THREE.Vector3(x, [ .39, .48, .53, .48, .39 ][i], side * 1.17));
+    const topRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topPoints), 28, .075, 7, false), material(railColor));
+    topRail.castShadow = true; group.add(topRail);
+    const lowerRail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lowerPoints), 24, .045, 6, false), material(0x604735));
+    lowerRail.castShadow = true; group.add(lowerRail);
+    if (snow) {
+      const snowCap = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topPoints.map(point => point.clone().add(new THREE.Vector3(0, .07, 0)))), 28, .035, 6, false), material(0xf6fdff));
+      group.add(snowCap);
+    }
+    for (let n = -length / 2 + .18; n <= length / 2 - .18; n += .72) {
+      const arch = 1 - Math.pow(Math.abs(n) / (length / 2), 2);
+      const topY = .82 + .31 * arch, lowerY = .39 + .14 * arch;
+      const height = topY - .1;
+      box(.12, height, .12, railColor, n, .1 + height / 2, side * 1.17, group);
+      box(.17, .08, .17, 0x604735, n, lowerY, side * 1.17, group);
+      if (Math.abs(n) > length / 2 - .8 || Math.abs(n) < .15) {
+        ball(.085, 0xe2b85c, n, topY + .07, side * 1.17, group, 0);
+      }
+    }
+    for (const x of [-length / 2 + .16, length / 2 - .16]) {
+      box(.18, .8, .18, railColor, x, .48, side * 1.17, group);
+      cylinder(.11, .13, .12, 0xe2b85c, x, .96, side * 1.17, group, 8);
+    }
+    cylinder(.21, .24, .92, COLORS.side, 0, -.66, side * .95, group, 8);
+  }
+  box(.18, .2, 2.1, 0x604735, 0, -.18, 0, group);
+  scene.add(group);
+  if (horizontal) addRect(walkRects, cx - length / 2, cx + length / 2, cz - 1.3, cz + 1.3);
+  else addRect(walkRects, cx - 1.3, cx + 1.3, cz - length / 2, cz + length / 2);
+}
+bridge(0, -10.7, 6.7, false, 0xe6a8bc, 0x8b6a4e);
+bridge(10.7, 0, 6.7, true, 0x47b7c9, 0x79563f);
+bridge(0, 10.7, 6.7, false, 0xc85c42, 0x79563f);
+bridge(-10.7, 0, 6.7, true, 0x9e3f3b, 0x627d8b, true);
+
+function obstacle(x, z, w, d, pad = .12) { addRect(blockRects, x - w / 2 - pad, x + w / 2 + pad, z - d / 2 - pad, z + d / 2 + pad); }
+function tree(x, z, season, scale = 1, type = 'round') {
+  const group = new THREE.Group(); group.position.set(x, 0, z); group.scale.setScalar(scale);
+  cylinder(.15, .22, 1.3, season.key === 'winter' ? 0x66544c : 0x8b6a4e, 0, .65, 0, group, 7);
+  const palette = season.key === 'spring' ? [0xf5afc6, 0xf8cada, 0xffffff]
+    : season.key === 'summer' ? [0x3e8752, 0x58a85b, 0x78bd66]
+    : season.key === 'autumn' ? [0xc85c42, 0xe2a84b, 0x9e453b]
+    : [0x355f79, 0x547e91, 0x80a7b3];
+  if (type === 'pine') {
+    for (let i = 0; i < 3; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.05 - i * .22, 1.5, 7), material(palette[i]));
+      cone.position.set(0, 1.55 + i * .72, 0); cone.castShadow = true; group.add(cone);
+      if (season.key === 'winter') ball(.52 - i * .08, 0xffffff, .08, 1.95 + i * .72, .12, group, 0);
+    }
+  } else {
+    const leaf = c => ball(.78, c, 0, 1.72, 0, group);
+    leaf(palette[0]); ball(.52, palette[1], .45, 1.52, .15, group); ball(.5, palette[2], -.42, 1.55, -.2, group);
+  }
+  scene.add(group);
+  blockCircles.push({ x, z, r: .42 * scale });
+  return group;
+}
+function lantern(x, z, color = 0xe66b56, label = '祭') {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const wood = 0x514238, stone = 0x77736a;
+  cylinder(.24, .3, .14, stone, 0, .07, 0, g, 8);
+  cylinder(.085, .11, 1.18, wood, 0, .72, 0, g, 8);
+  cylinder(.32, .32, .07, wood, 0, 1.29, 0, g, 6);
+  cylinder(.32, .32, .07, wood, 0, 1.87, 0, g, 6);
+  const paper = new THREE.MeshLambertMaterial({
+    color: 0xfff1d8, emissive: color, emissiveIntensity: .1, side: THREE.DoubleSide
+  });
+  for (let side = 0; side < 6; side++) {
+    const angle = side * Math.PI / 3;
+    const px = Math.sin(angle), pz = Math.cos(angle);
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(.21, .46), paper);
+    panel.position.set(px * .255, 1.58, pz * .255); panel.rotation.y = angle; g.add(panel);
+    cylinder(.018, .018, .55, wood, px * .27, 1.58, pz * .27, g, 5);
+  }
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(.15, .34), signMaterial(label, 0xfff1d8, color, true));
+  plaque.position.set(0, 1.58, .265); g.add(plaque);
+  cylinder(.4, .4, .08, color, 0, 1.96, 0, g, 6);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(.42, .2, 6), material(color));
+  roof.position.y = 2.1; roof.castShadow = true; g.add(roof);
+  cylinder(.045, .06, .14, wood, 0, 2.27, 0, g, 6);
+  ball(.07, color, 0, 2.38, 0, g, 0);
+  cylinder(.018, .018, .14, color, 0, 1.18, 0, g, 5);
+  scene.add(g);
+  blockCircles.push({ x, z, r: .16 });
+}
+function festivalLantern(x, z, color, label) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const wood = 0x514238;
+  cylinder(.045, .065, 2.2, wood, 0, 1.1, 0, g, 6);
+  cylinder(.22, .22, .05, wood, 0, 2.14, 0, g, 8);
+  const paper = new THREE.MeshLambertMaterial({
+    color: 0xfff1d8, emissive: color, emissiveIntensity: .12, side: THREE.DoubleSide
+  });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.17, .2, .4, 8), paper);
+  body.position.y = 2.36; body.castShadow = true; g.add(body);
+  cylinder(.22, .22, .045, wood, 0, 2.57, 0, g, 8);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(.25, .14, 8), material(color));
+  cap.position.y = 2.66; cap.castShadow = true; g.add(cap);
+  for (const side of [-1, 1]) {
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(.14, .28), signMaterial(label, 0xfff1d8, color, true));
+    plaque.position.set(side * .18, 2.36, 0); plaque.rotation.y = side * Math.PI / 2; g.add(plaque);
+  }
+  scene.add(g);
+}
+function torii(x, z, scale = 1, color = 0xb8453f) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale);
+  box(.24, 2.5, .24, color, -1.2, 1.25, 0, g);
+  box(.24, 2.5, .24, color, 1.2, 1.25, 0, g);
+  box(3.2, .28, .38, color, 0, 2.52, 0, g);
+  box(2.6, .18, .34, 0x403f46, 0, 2.24, 0, g);
+  scene.add(g);
+  blockCircles.push(
+    { x: x - 1.2 * scale, z, r: .16 * scale },
+    { x: x + 1.2 * scale, z, r: .16 * scale }
+  );
+}
+function japaneseHouse(x, z, wall, roof, options = {}) {
+  const { width = 3.2, depth = 2.8, height = 2.35, nameplate = 0xf7f0e2 } = options;
+  const timber = options.timber ?? 0x604735;
+  const paper = options.paper ?? 0xf3ead9;
+  const roofTile = new THREE.Color(roof).multiplyScalar(.72);
+  const roofHalf = width / 2 + .58, roofRise = .82;
+  const roofAngle = Math.atan(roofRise / roofHalf);
+  const roofSpan = roofHalf / Math.cos(roofAngle), roofDepth = depth + 1.1;
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  box(width + .22, .2, depth + .22, 0x746956, 0, .1, 0, g);
+  box(width, height, depth, wall, 0, height / 2, 0, g);
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      box(.14, height, .14, timber, side * (width / 2 - .08), height / 2, end * (depth / 2 - .04), g);
+    }
+    box(width, .14, .12, timber, 0, .24, side * (depth / 2 + .04), g);
+    box(width, .14, .12, timber, 0, height - .12, side * (depth / 2 + .04), g);
+    box(.12, .14, depth, timber, side * (width / 2 + .04), .24, 0, g);
+    box(.12, .14, depth, timber, side * (width / 2 + .04), height - .12, 0, g);
+  }
+
+  const gable = new THREE.Shape();
+  gable.moveTo(-width / 2, height - .02);
+  gable.lineTo(0, height + roofRise);
+  gable.lineTo(width / 2, height - .02);
+  gable.closePath();
+  for (const side of [-1, 1]) {
+    const face = new THREE.Mesh(
+      new THREE.ShapeGeometry(gable),
+      material(wall, { side: THREE.DoubleSide })
+    );
+    face.position.z = side * (depth / 2 + .02);
+    if (side < 0) face.rotation.y = Math.PI;
+    face.castShadow = true; g.add(face);
+    const ventZ = side * (depth / 2 + .07);
+    box(.54, .08, .06, timber, 0, height + .3, ventZ, g);
+    for (const offset of [-.16, 0, .16]) box(.045, .28, .06, timber, offset, height + .31, ventZ, g);
+  }
+
+  for (const side of [-1, 1]) {
+    const slope = -side * roofAngle;
+    const panel = box(roofSpan, .22, roofDepth, roof, side * roofHalf / 2, height + roofRise / 2, 0, g);
+    panel.rotation.z = slope;
+    for (let row = 0; row < 5; row++) {
+      const zOffset = -roofDepth * .4 + row * roofDepth * .2;
+      const course = box(roofSpan - .12, .045, .055, roofTile, side * roofHalf / 2, height + roofRise / 2 + .14, zOffset, g);
+      course.rotation.z = slope;
+    }
+    for (let col = 1; col <= 3; col++) {
+      const distance = roofHalf * col / 4;
+      const ridge = box(.045, .04, roofDepth - .12, roofTile, side * distance, height + roofRise - distance * Math.tan(roofAngle) + .14, 0, g);
+      ridge.rotation.z = slope;
+    }
+    const rake = box(roofSpan, .12, .12, timber, side * roofHalf / 2, height + roofRise / 2, side * (roofDepth / 2 - .03), g);
+    rake.rotation.z = slope;
+    const backRake = box(roofSpan, .12, .12, timber, side * roofHalf / 2, height + roofRise / 2, -side * (roofDepth / 2 - .03), g);
+    backRake.rotation.z = slope;
+    box(.12, .18, roofDepth + .12, timber, side * roofHalf, height + .02, 0, g);
+  }
+  box(.28, .18, roofDepth + .18, roofTile, 0, height + roofRise + .08, 0, g);
+  for (const end of [-1, 1]) ball(.13, roofTile, 0, height + roofRise + .1, end * (roofDepth / 2 + .06), g, 0);
+
+  const frontZ = depth / 2 + .075;
+  box(.78, 1.48, .08, timber, 0, .84, frontZ, g);
+  for (const side of [-1, 1]) {
+    const doorX = side * .19;
+    box(.34, 1.34, .035, paper, doorX, .84, frontZ + .06, g);
+    box(.035, 1.38, .045, timber, doorX - .17, .84, frontZ + .09, g);
+    box(.035, 1.38, .045, timber, doorX + .17, .84, frontZ + .09, g);
+    for (const y of [.22, .84, 1.46]) box(.35, .04, .045, timber, doorX, y, frontZ + .09, g);
+  }
+  const windowWidth = Math.min(.72, width * .23);
+  for (const side of [-1, 1]) {
+    const windowX = side * width * .29;
+    box(windowWidth + .12, .84, .08, timber, windowX, 1.25, frontZ, g);
+    box(windowWidth, .68, .035, paper, windowX, 1.25, frontZ + .05, g);
+    for (let i = -1; i <= 1; i++) box(.035, .68, .04, timber, windowX + i * windowWidth / 3, 1.25, frontZ + .08, g);
+    for (const y of [.99, 1.25, 1.51]) box(windowWidth, .035, .04, timber, windowX, y, frontZ + .08, g);
+    const sideX = side * (width / 2 + .045);
+    box(.08, .78, .78, timber, sideX, 1.3, 0, g);
+    box(.04, .62, .62, paper, sideX + side * .035, 1.3, 0, g);
+    for (const offset of [-.2, 0, .2]) box(.045, .62, .045, timber, sideX + side * .06, 1.3, offset, g);
+    for (const y of [1.1, 1.3, 1.5]) box(.045, .035, .62, timber, sideX + side * .06, y, 0, g);
+  }
+  box(.94, .24, .08, timber, 0, height - .33, frontZ + .02, g);
+  box(.82, .15, .035, nameplate, 0, height - .33, frontZ + .07, g);
+  box(.9, .18, .16, timber, 0, 1.7, frontZ + .1, g);
+  for (const side of [-1, 1]) box(.25, .42, .035, nameplate, side * .2, 1.47, frontZ + .12, g);
+
+  scene.add(g);
+  obstacle(x, z, width, depth);
+  return g;
+}
+function stall(x, z, awningColor, goods, label = '祭') {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  const wood = 0x604735, pale = 0xf7f0e2;
+  box(1.8, .72, .9, 0x9b6b47, 0, .4, 0, g);
+  for (const px of [-.82, .82]) for (const pz of [-.38, .38]) {
+    box(.075, 2, .075, wood, px, 1, pz, g);
+  }
+  for (let slat = 0; slat < 9; slat++) box(.025, .48, .035, 0x76513a, -.78 + slat * .195, .4, .465, g);
+  box(1.95, .09, 1.02, 0x865f42, 0, .8, .02, g);
+  box(2.12, .1, 1.28, awningColor, 0, 2.02, .08, g);
+  for (let stripe = 0; stripe < 8; stripe++) {
+    box(.265, .025, 1.2, stripe % 2 ? pale : new THREE.Color(awningColor).multiplyScalar(.82).getHex(),
+      -.928 + stripe * .265, 2.083, .08, g);
+  }
+  box(2.16, .2, .1, awningColor, 0, 1.88, .7, g);
+  for (let scallop = 0; scallop < 9; scallop++) {
+    const trim = ball(.095, scallop % 2 ? pale : awningColor, -.96 + scallop * .24, 1.79, .755, g, 1);
+    trim.scale.set(1, .55, .4);
+  }
+  for (const px of [-.55, 0, .55]) {
+    box(.46, .04, .36, 0x79563f, px, .88, .12, g);
+  }
+  goods.forEach((color, i) => {
+    const xPos = -.55 + i * .55;
+    for (let item = 0; item < 3; item++) {
+      const itemX = xPos + (item - 1) * .12;
+      const itemZ = .08 + (item % 2) * .13;
+      ball(.078, color, itemX, .98, itemZ, g, 1);
+      ball(.025, 0x6f874f, itemX - .025, 1.047, itemZ, g, 0);
+    }
+  });
+  for (let panel = 0; panel < 3; panel++) {
+    const xPos = -.63 + panel * .63;
+    box(.59, .38, .04, panel === 1 ? pale : awningColor, xPos, 1.63, .49, g);
+    box(.035, .34, .018, panel === 1 ? awningColor : pale, xPos, 1.63, .515, g);
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.05, .28), signMaterial(label, pale, wood));
+  sign.position.set(0, 1.28, .515); g.add(sign);
+  for (const px of [-.82, .82]) {
+    cylinder(.095, .095, .24, pale, px, 1.68, .68, g, 8);
+    cylinder(.12, .12, .035, wood, px, 1.81, .68, g, 8);
+    cylinder(.12, .12, .035, wood, px, 1.55, .68, g, 8);
+    const labelPanel = new THREE.Mesh(new THREE.PlaneGeometry(.1, .17), signMaterial('祭', pale, awningColor, true));
+    labelPanel.position.set(px, 1.68, .78); g.add(labelPanel);
+  }
+  scene.add(g);
+  obstacle(x, z, 1.9, 1.1);
+}
+function harvestBasket(x, z, produce) {
+  const g = new THREE.Group(); g.position.set(x, 0, z);
+  box(.92, .1, .76, 0x79563f, 0, .06, 0, g);
+  cylinder(.31, .36, .38, 0xa5794d, 0, .3, 0, g, 10);
+  cylinder(.37, .37, .055, 0x79563f, 0, .52, 0, g, 10);
+  for (let slat = 0; slat < 10; slat++) {
+    const angle = slat * Math.PI * 2 / 10;
+    const bar = box(.035, .36, .035, slat % 2 ? 0xb98a58 : 0x8c633f,
+      Math.sin(angle) * .32, .3, Math.cos(angle) * .32, g);
+    bar.rotation.y = angle;
+  }
+  produce.forEach((color, index) => {
+    const angle = index * Math.PI * 2 / produce.length;
+    ball(.18, color, Math.sin(angle) * .14, .65 + (index % 2) * .035, Math.cos(angle) * .14, g, 1);
+    ball(.055, 0x66834a, Math.sin(angle) * .14 - .025, .79, Math.cos(angle) * .14, g, 0);
+  });
+  scene.add(g);
+}
+function bridgeSign(x, z, label, color, rotationY = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotationY;
+  const wood = 0x604735, paper = 0xf7f0e2;
+  cylinder(.25, .31, .16, 0x827b70, 0, .08, 0, g, 8);
+  cylinder(.1, .13, 1.62, wood, 0, .91, 0, g, 8);
+  box(1.48, .82, .18, wood, 0, 1.72, 0, g);
+  box(1.2, .56, .04, paper, 0, 1.72, .115, g);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.08, .42), signMaterial(label, paper, color));
+  face.position.set(0, 1.72, .142); g.add(face);
+  box(1.3, .075, .035, color, 0, 1.27, .12, g);
+  for (const side of [-1, 1]) {
+    const brace = box(.07, .42, .08, color, side * .43, 1.2, .02, g);
+    brace.rotation.z = side * -.48;
+  }
+  const leftRoof = box(.84, .12, .32, color, -.38, 2.2, 0, g);
+  const rightRoof = box(.84, .12, .32, color, .38, 2.2, 0, g);
+  leftRoof.rotation.z = .14; rightRoof.rotation.z = -.14;
+  box(.14, .12, .34, wood, 0, 2.29, 0, g);
+  for (const side of [-1, 1]) {
+    const endCap = ball(.075, 0xe2b85c, side * .76, 2.2, 0, g, 0);
+    endCap.scale.set(1.1, .8, 1.1);
+  }
+  scene.add(g);
+}
+
+// Central Japanese hub
+torii(0, -6.2, .9);
+const mapRing = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, .22, 32), material(0x79563f));
+mapRing.position.set(0, .14, 0); mapRing.castShadow = true; scene.add(mapRing);
+for (let i = 0; i < 4; i++) {
+  const sector = new THREE.Mesh(new THREE.CircleGeometry(1.78, 12, i * Math.PI / 2, Math.PI / 2), material([0xf5afc6, 0x47b7c9, 0xc85c42, 0xcbe8f5][i]));
+  sector.rotation.x = -Math.PI / 2; sector.position.set(0, .27, 0); scene.add(sector);
+}
+const well = new THREE.Group(); well.position.set(0, 0, 3.2);
+cylinder(.72, .8, .7, 0x8b6a4e, 0, .4, 0, well, 10);
+const wellRim = new THREE.Mesh(new THREE.TorusGeometry(.75, .11, 6, 12), material(0xa18b70));
+wellRim.rotation.x = Math.PI / 2; wellRim.position.y = .74; well.add(wellRim);
+cylinder(.62, .62, .035, 0x356f72, 0, .75, 0, well, 16);
+for (const side of [-1, 1]) cylinder(.065, .08, 1.35, 0x604735, side * .62, 1.05, 0, well, 6);
+box(1.52, .12, .14, 0x604735, 0, 1.77, 0, well);
+cylinder(.045, .045, .83, 0x79563f, 0, 1.34, 0, well, 8);
+cylinder(.14, .17, .22, 0x8b6a4e, 0, .91, 0, well, 8);
+box(.34, .035, .035, 0x79563f, 0, 1.05, .02, well);
+scene.add(well);
+lantern(-6.5, -5.8, 0xb8453f, '茶'); lantern(6.5, -5.8, 0xe2a84b, '湯');
+japaneseHouse(5.1, -3.8, 0xe9d9b8, 0x8b423e, { width: 2.7, depth: 2.4, height: 2 });
+stall(-5.1, -3.8, 0xb8453f, [0xf5afc6, 0xe2a84b, 0xc85c42], '四季茶屋');
+bridgeSign(2.05, -7.3, '春島', 0xf5afc6);
+bridgeSign(7.3, 2.05, '夏島', 0x47b7c9, -Math.PI / 2);
+bridgeSign(-2.05, 7.3, '秋島', 0xc85c42, Math.PI);
+bridgeSign(-7.3, -2.05, '冬島', 0xcbe8f5, Math.PI / 2);
+
+// Spring island: cherry blossoms and shrine street
+const spring = SEASONS[0];
+japaneseHouse(3.8, -23.6, 0xf5e2d5, 0x8b423e, { width: 3.4, depth: 2.8, height: 2.25, nameplate: 0xf5afc6 });
+torii(-4.4, -25.6, .72, 0xb8453f);
+for (const [x, z, s] of [[-5,-17,.95],[-2,-16.5,.9],[5,-17,.95],[6,-22,.82],[-6,-23,.82],[-4,-27,.82],[1,-27,.92],[6,-26,.82],[.8,-18,.78]]) tree(x, z, spring, s);
+lantern(-6.2, -19.2, 0xf5afc6, '春'); lantern(6.3, -19.2, 0xf5afc6, '花');
+stall(5.8, -24.4, 0xf5afc6, [0xe8a3b8, 0xf5d36f, 0xffffff], '桜餅');
+
+// Summer island: festival, bamboo and blue coast
+const summer = SEASONS[1];
+japaneseHouse(23.8, -3.2, 0xe4ddca, 0x315d79, { width: 3.5, depth: 2.8, height: 2.3, nameplate: 0x47b7c9 });
+stall(18.2, 3.4, 0x47b7c9, [0xe66b58, 0xf2c230, 0x58a85b], '縁日');
+stall(24.2, 3.5, 0x315d79, [0xe66b58, 0xf2c230, 0x58a85b], '冷菓');
+torii(25.8, -6.2, .66, 0xb8453f);
+for (const [x, z] of [[15,-5],[16.4,-5.7],[17.7,-5.2],[26,-.5],[27.2,-1.2],[16,5.8],[26,5.8]]) tree(x, z, summer, .8, 'pine');
+for (const [x, z, color, label] of [[16.5,-2.8,0x47b7c9,'祭'],[26,-3,0xe66b58,'夏'],[17.5,1.3,0xf2c230,'涼'],[25,1.2,0x58a85b,'海']]) festivalLantern(x, z, color, label);
+const summerPool = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, .12, 20), material(0x70cbd3));
+summerPool.position.set(20, .09, -5.2); scene.add(summerPool);
+
+// Autumn island: maple grove and harvest
+const autumn = SEASONS[2];
+japaneseHouse(-3.7, 23.8, 0xe7d2ac, 0x9e453b, { width: 3.4, depth: 2.9, height: 2.25, nameplate: 0xe2a84b });
+torii(4.5, 26, .72, 0xb8453f);
+stall(4.5, 18.2, 0xc85c42, [0xe2a84b, 0xc85c42, 0xe9d59b], '焼芋');
+stall(-4.4, 18.2, 0xe2a84b, [0xe2a84b, 0xc85c42, 0x8c4a3e], '収穫');
+for (const [x, z, s] of [[-6,16,.9],[-6,21,.88],[-6,26,.92],[6,16,.9],[6,21,.92],[6,26,.85],[-2,27,.82],[2,16,.85],[1,24,.82],[0,19,.78]]) tree(x, z, autumn, s);
+harvestBasket(-5, 24, [0xe2a84b, 0xc85c42, 0xe9d59b]);
+harvestBasket(5, 24, [0xc85c42, 0xe2a84b, 0x9e453b]);
+harvestBasket(0, 27, [0xe9d59b, 0xc85c42, 0xe2a84b]);
+lantern(-6.5, 18.2, 0xc85c42, '秋');
+
+// Winter island: snow village, onsen and pines
+const winter = SEASONS[3];
+japaneseHouse(-23.8, -3.6, 0xf2f2eb, 0x385b79, { width: 3.5, depth: 2.9, height: 2.35, nameplate: 0xcbe8f5 });
+japaneseHouse(-18.5, 3.5, 0xdcc9ad, 0x385b79, { width: 3.1, depth: 2.7, height: 2.15, nameplate: 0xe2a84b });
+torii(-25.5, 5.3, .62, 0xb8453f);
+for (const [x, z, s] of [[-27,-5,.9],[-27,1,.95],[-27,7,.9],[-15,-6,.88],[-15,5,.9],[-22,7,.78]]) tree(x, z, winter, s, 'pine');
+const onsen = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, .34, 16), material(0x8bcbd9));
+onsen.position.set(-20.5, .15, -5.5); onsen.castShadow = true; scene.add(onsen);
+const onsenRim = new THREE.Mesh(new THREE.TorusGeometry(1.36, .12, 6, 20), material(0x877d70));
+onsenRim.rotation.x = Math.PI / 2; onsenRim.position.set(-20.5, .33, -5.5); scene.add(onsenRim);
+for (let rock = 0; rock < 12; rock++) {
+  const angle = rock * Math.PI * 2 / 12;
+  ball(.16 + (rock % 3) * .025, 0x9ca6a8, -20.5 + Math.cos(angle) * 1.53, .14, -5.5 + Math.sin(angle) * 1.53, scene, 0);
+}
+for (const [x, z] of [[-22,-5.5],[-19,-5.5]]) cylinder(.09, .11, .5, 0x79563f, x, .25, z, scene, 8);
+lantern(-16.1, -3, 0xe2a84b, '湯'); lantern(-26, -1, 0xcbe8f5, '冬');
+
+const textileMaterials = new Map();
+function textileMaterial(base, accent, pattern) {
+  const key = `${base}:${accent}:${pattern}`;
+  if (!textileMaterials.has(key)) {
+    const color = value => `#${value.toString(16).padStart(6, '0')}`;
+    const map = texture(ctx => {
+      ctx.fillStyle = color(base); ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = color(accent); ctx.strokeStyle = color(accent);
+      ctx.globalAlpha = .55;
+      if (pattern === 'sakura') {
+        for (let y = 20; y < 128; y += 42) for (let x = 20; x < 128; x += 42) {
+          for (let petal = 0; petal < 5; petal++) {
+            const angle = petal * Math.PI * 2 / 5;
+            ctx.save(); ctx.translate(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5); ctx.rotate(angle);
+            ctx.beginPath(); ctx.ellipse(0, -4, 3, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          }
+          ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (pattern === 'seigaiha') {
+        ctx.lineWidth = 2.5;
+        for (let row = 0; row < 4; row++) for (let column = 0; column < 4; column++) {
+          const x = column * 36 + (row % 2) * 18, y = row * 34 + 14;
+          for (let ring = 0; ring < 3; ring++) {
+            ctx.beginPath(); ctx.arc(x, y, 9 + ring * 7, Math.PI, Math.PI * 2); ctx.stroke();
+          }
+        }
+      } else if (pattern === 'asanoha') {
+        ctx.lineWidth = 2;
+        for (let y = 20; y < 128; y += 40) for (let x = 20; x < 128; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - 17); ctx.lineTo(x + 15, y - 8); ctx.lineTo(x + 15, y + 8);
+          ctx.lineTo(x, y + 17); ctx.lineTo(x - 15, y + 8); ctx.lineTo(x - 15, y - 8);
+          ctx.closePath(); ctx.stroke();
+          for (let spoke = 0; spoke < 6; spoke++) {
+            const angle = spoke * Math.PI / 3;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(angle) * 17, y + Math.sin(angle) * 17); ctx.stroke();
+          }
+        }
+      } else {
+        for (let x = 8; x < 128; x += 16) ctx.fillRect(x, 0, 3, 128);
+      }
+      ctx.globalAlpha = 1;
+    }, 1, 1);
+    textileMaterials.set(key, new THREE.MeshLambertMaterial({ map, flatShading: true }));
+  }
+  return textileMaterials.get(key);
+}
+function makeChibi({ skin = 0xf3cba5, shirt = 0xffffff, pants = 0x35445b, hair = 0x34251e, hat = null, hatStyle = 'round', accessory = null, glasses = false, obi = 0x594238, collar = 0xf3ead9, pattern = 'seigaiha', patternColor = 0xdccba5, hairFlower = null } = {}) {
+  const g = new THREE.Group();
+  const robeFabric = textileMaterial(shirt, patternColor, pattern);
+  const hakamaFabric = textileMaterial(pants, new THREE.Color(pants).lerp(new THREE.Color(collar), .24).getHex(), 'stripe');
+  const textileBox = (w, h, d, fabric, x, y, z, parent) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), fabric);
+    mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh);
+    return mesh;
+  };
+  const limb = (radius, length, color, x, y) => {
+    const pivot = new THREE.Group(); pivot.position.set(x, y, 0);
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 8), material(color));
+    mesh.position.y = -length / 2 - radius * .5; mesh.castShadow = true; pivot.add(mesh); g.add(pivot);
+    return pivot;
+  };
+  const legL = limb(.11, .3, pants, -.13, .52), legR = limb(.11, .3, pants, .13, .52);
+  const pleat = new THREE.Color(pants).multiplyScalar(.78);
+  for (const leg of [legL, legR]) {
+    textileBox(.23, .34, .29, hakamaFabric, 0, -.17, 0, leg);
+    for (const offset of [-.065, 0, .065]) box(.018, .27, .018, pleat, offset, -.17, .15, leg);
+    box(.24, .08, .31, 0x5b422f, 0, -.37, .04, leg);
+    box(.12, .025, .17, collar, 0, -.32, .13, leg);
+  }
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.3, .23, .72, 6), robeFabric);
+  body.position.y = .87; body.castShadow = true; g.add(body);
+  const obiRing = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .14, 8), material(obi));
+  obiRing.position.y = .68; obiRing.castShadow = true; g.add(obiRing);
+  box(.14, .14, .07, obi, 0, .68, .28, g);
+  box(.08, .2, .045, obi, 0, .5, .28, g);
+  box(.14, .15, .08, obi, 0, .68, -.29, g);
+  box(.16, .12, .08, obi, -.12, .7, -.29, g);
+  box(.16, .12, .08, obi, .12, .7, -.29, g);
+  box(.07, .19, .08, obi, 0, .48, -.29, g);
+  for (const side of [-1, 1]) {
+    const lapel = box(.085, .54, .045, collar, side * .085, .91, .32, g);
+    lapel.rotation.z = -side * .32;
+    box(.028, .38, .025, patternColor, side * .22, .87, .265, g);
+  }
+  ball(.055, 0xe6ca83, -.17, 1.04, .31, g, 0);
+  const crest = new THREE.Mesh(new THREE.TorusGeometry(.065, .012, 4, 12), material(0xe6ca83));
+  crest.position.set(0, 1.04, -.29); g.add(crest);
+  ball(.018, 0xe6ca83, 0, 1.04, -.29, g, 0);
+  const armL = limb(.08, .3, shirt, -.36, 1.08), armR = limb(.08, .3, shirt, .36, 1.08);
+  for (const arm of [armL, armR]) {
+    textileBox(.27, .44, .3, robeFabric, 0, -.04, 0, arm);
+    box(.235, .075, .285, collar, 0, -.22, .015, arm);
+    ball(.08, skin, 0, -.29, .04, arm, 0);
+  }
+  const head = new THREE.Group(); head.position.y = 1.55; g.add(head);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(.38, 16, 12), material(skin)); face.castShadow = true; head.add(face);
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 6), material(0x28272c));
+    eye.position.set(side * .13, .02, .35); head.add(eye);
+    if (glasses) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 4, 12), material(0x28272c));
+      rim.position.set(side * .13, .02, .37); head.add(rim);
+    }
+  }
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.15), material(hair));
+  hairCap.position.set(0, .05, -.03); hairCap.rotation.x = -.2; head.add(hairCap);
+  if (hat) {
+    if (hatStyle === 'kasa') {
+      cylinder(.55, .55, .055, hat, 0, .34, 0, head, 12);
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(.36, .24, 10), material(hat));
+      canopy.position.y = .48; canopy.castShadow = true; head.add(canopy);
+      cylinder(.065, .08, .045, obi, 0, .61, 0, head, 8);
+      box(.025, .16, .025, obi, 0, .2, .37, head);
+    } else {
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(.43, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), material(hat));
+      helmet.position.y = .08; head.add(helmet);
+      box(.55, .06, .25, hat, 0, .08, .35, head);
+    }
+  }
+  if (hairFlower) {
+    for (let petal = 0; petal < 5; petal++) {
+      const angle = petal * Math.PI * 2 / 5;
+      ball(.045, hairFlower, .27 + Math.cos(angle) * .055, .16 + Math.sin(angle) * .055, .24, head, 0);
+    }
+    ball(.025, 0xe6ca83, .27, .16, .25, head, 0);
+  }
+  if (accessory) {
+    const pouch = new THREE.Mesh(new THREE.SphereGeometry(.16, 10, 8), material(accessory));
+    pouch.scale.set(.85, 1.12, .55); pouch.position.set(.18, .63, -.3); pouch.castShadow = true; g.add(pouch);
+    box(.2, .045, .045, obi, .18, .8, -.3, g);
+    box(.025, .16, .025, obi, .18, .89, -.27, g);
+  }
+  g.userData = { legL, legR, armL, armR, body, head, phase: Math.random() * 6 };
+  scene.add(g);
+  return g;
+}
+function animateWalk(ch, amount, dt) {
+  const u = ch.userData; u.phase += dt * 10 * amount;
+  const swing = Math.sin(u.phase) * .68 * amount;
+  u.legL.rotation.x = swing; u.legR.rotation.x = -swing;
+  u.armL.rotation.x = -swing; u.armR.rotation.x = swing;
+  const bob = Math.abs(Math.sin(u.phase)) * .055 * amount;
+  u.body.position.y = .87 + bob; u.head.position.y = 1.55 + bob;
+}
+function faceTo(ch, dx, dz) { ch.rotation.y = Math.atan2(dx, dz); }
+
+const player = makeChibi({ shirt: 0x1e3d58, pants: 0x233349, hair: 0x34251e, hat: 0xc9a468, hatStyle: 'kasa', accessory: 0x8c433a, obi: 0x9c3d3f, collar: 0xf6edda, pattern: 'seigaiha', patternColor: 0xb6d5d9 });
+player.position.set(0, .06, 1);
+const playerRing = new THREE.Mesh(new THREE.RingGeometry(.48, .62, 24), new THREE.MeshBasicMaterial({ color: 0xe8743b, transparent: true, opacity: .85 }));
+playerRing.rotation.x = -Math.PI / 2; scene.add(playerRing);
+function makeDog() {
+  const g = new THREE.Group(), fur = 0xd49a5e, dark = 0x83562f;
+  box(.42, .38, .66, fur, 0, .48, 0, g);
+  const head = new THREE.Group(); head.position.set(0, .75, .38); g.add(head);
+  box(.38, .36, .34, fur, 0, 0, 0, head);
+  box(.19, .13, .13, 0xf2d6ad, 0, -.07, .22, head);
+  box(.08, .07, .05, 0x29272b, 0, -.02, .31, head);
+  for (const side of [-1, 1]) {
+    box(.1, .18, .07, dark, side * .15, .19, -.04, head);
+    box(.05, .05, .03, 0x29272b, side * .1, .07, .18, head);
+  }
+  const legs = [];
+  for (const [x, z] of [[-.14,.2],[.14,.2],[-.14,-.2],[.14,-.2]]) {
+    const pivot = new THREE.Group(); pivot.position.set(x, .36, z); g.add(pivot);
+    box(.1, .32, .1, fur, 0, -.16, 0, pivot); legs.push(pivot);
+  }
+  const tail = new THREE.Group(); tail.position.set(0, .62, -.32); g.add(tail);
+  const tailMesh = box(.08, .08, .35, dark, 0, .07, -.15, tail); tailMesh.rotation.x = -.6;
+  g.userData = { legs, tail, phase: 0 };
+  scene.add(g); return g;
+}
+const dog = makeDog(); dog.position.set(0, .06, 2.5);
+
+const spots = [
+  { id: 1, name: 'Live Server 橋頭', x: -4.4, z: 4.8, island: '中央島', tint: 0xb8453f },
+  { id: 2, name: '櫻花茶屋', x: 1.2, z: -18.1, island: '春島', tint: 0xf5afc6 },
+  { id: 3, name: '碧海祭廣場', x: 19.2, z: -2.7, island: '夏島', tint: 0x47b7c9 },
+  { id: 4, name: '楓紅神社', x: 2.6, z: 19.2, island: '秋島', tint: 0xc85c42 },
+  { id: 5, name: '雪國溫泉', x: -21.2, z: 1.8, island: '冬島', tint: 0xcbe8f5 },
+  { id: 6, name: '四季地圖', x: 4.2, z: 0.8, radius: 1.7, island: '中央島', tint: 0xe2a84b },
+];
+for (const spot of spots) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.7, .95, 32), new THREE.MeshBasicMaterial({ color: spot.tint, transparent: true, opacity: .92 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(spot.x, .09, spot.z); scene.add(ring);
+  spot.ring = ring; spot.state = null; spot.first = null; spot.wasIn = false;
+}
+const QUIZ = {
+  1: { q: '用 VS Code 的 Live Server 開啟作品後，瀏覽器的網址開頭通常是什麼？', opts: ['127.0.0.1:5500', 'file:///C:/Users/…/index.html', 'github.com/你的帳號', 'www.google.com'], exp: 'Live Server 會在自己的電腦開一個小網站，網址是 127.0.0.1:5500，存檔後還會自動重新整理。' },
+  2: { q: '下面哪一個「不是」好指令的四個部分？', opts: ['把程式碼一行一行寫給 AI', '附上完整的 index.html', '用看得到的樣子描述要改什麼', '說明哪些地方不要改'], exp: '好指令包含附上檔案、描述看得到的樣子、說明不要改什麼，以及要求完整檔案；不需要自己逐行寫程式。' },
+  3: { q: '存檔之後畫面變成一片白，最好的下一步是？', opts: ['按 F12，把 Console 的紅字複製給 AI，並說「只修正這個錯誤」', '請 AI 把整個作品重寫一次', '重新安裝 VS Code', '關掉瀏覽器，明天再試'], exp: '錯誤訊息是最好的線索。加上「只修正這個錯誤，其他都不要改」，AI 才不會順手改壞別的地方。' },
+  4: { q: '請 AI 在楓紅小鎮新增樹木時，加哪一句可以避免角色穿過樹？', opts: ['樹幹一樣會擋路', '顏色用紅色', '大小隨機一點', '樹要漂亮一點'], exp: '新增物件要說清楚會阻擋移動，改完要實際走一遍，確認不會穿過物件或掉進水裡。' },
+  5: { q: '加上 Q / E 旋轉場景時，為什麼要寫「方向鍵要跟著目前的視角換算方向」？', opts: ['場景轉過之後，按 → 角色仍然往畫面右邊走', '讓縮放變得比較平滑', '讓攝影機不會轉到地面底下', '讓滑鼠點一下就能走過去'], exp: '場景轉了 90 度以後，如果方向鍵沒有跟著換算，按 → 角色就會往奇怪的方向走。' },
+  6: { q: '照影片的做法開啟 GitHub Pages 時，Branch 和資料夾要怎麼選？', opts: ['main，/ (root)', 'None，/ (root)', 'main，/docs', 'gh-pages，/src'], exp: 'Settings → Pages → Branch 選 main、資料夾選 / (root) → Save，等 1～2 分鐘就會出現網址。' },
+};
+const HELPER_INFO = [
+  { name: 'Live 小哥', role: 'Live Server 達人', q: 1, x: -6.3, z: 5.8, color: '#2f6fb0', look: { shirt: 0x2f6fb0, hair: 0x2b1d14, pants: 0x3f4a66, obi: 0x9c3838, collar: 0xf5eee0, pattern: 'seigaiha', patternColor: 0xa9d2e7 }, tips: ['用 VS Code「開啟資料夾」，再按右下角 Go Live', '網址會是 127.0.0.1:5500，代表用網站方式在自己電腦開啟', '存檔 Ctrl+S 會自動重新整理；沒變就按 Ctrl+F5'] },
+  { name: '指令姐姐', role: '提示詞教練', q: 2, x: 3.1, z: -18.4, color: '#c2577a', look: { shirt: 0xf29bb5, hair: 0x5a3a2a, pants: 0x4a5370, accessory: 0xe8743b, obi: 0x9c3855, collar: 0xfff1f3, pattern: 'sakura', patternColor: 0xffe1e9, hairFlower: 0xe75d89 }, tips: ['好指令四部分：附上檔案、描述看得到的樣子、說明不要改、要求完整檔案', '用季節、顏色、建築和動作描述，不用自己寫程式', '最後加一句「其他都不要改」'] },
+  { name: '除錯博士', role: 'F12 偵探', q: 3, x: 24.7, z: 1.5, color: '#6b6b75', look: { shirt: 0xe9e9e4, hair: 0x9a9a9a, pants: 0x303747, glasses: true, obi: 0x303747, pattern: 'asanoha', patternColor: 0xb5b8bf }, tips: ['畫面一片白？先按 F12，打開 Console', '把紅色錯誤訊息整段複製給 AI', '加一句「只修正這個錯誤，其他都不要改」', '改得太亂就回到備份檔'] },
+  { name: '造景阿伯', role: '場景設計師', q: 4, x: -2.8, z: 19.4, color: '#5f8f4f', look: { shirt: 0x557c56, hair: 0xdddddd, pants: 0x60584b, hat: 0xcba866, hatStyle: 'kasa', obi: 0x6a4835, collar: 0xf1e3c9, pattern: 'stripe', patternColor: 0xc5d5a5 }, tips: ['用島嶼名稱和方向說明修改位置', '新增樹、房子、攤位都要說「會擋路」', '改完實際走一遍：過橋、碰撞、集章'] },
+  { name: '攝影機老師', role: '鏡頭專家', q: 5, x: -18.2, z: 2.8, color: '#26262c', look: { shirt: 0x353943, hair: 0x4a3a30, pants: 0x171b23, glasses: true, obi: 0x171b23, collar: 0xf5f2e9, pattern: 'asanoha', patternColor: 0x999eaa }, tips: ['功能多就編號，一條一條列出來', '說清楚範圍，例如俯角 20°～70°', '方向鍵要跟著目前視角換算，點地面仍需走到指定位置'] },
+  { name: 'GitHub 店長', role: '上線顧問', q: 6, x: 6.3, z: 5.8, color: '#24292f', look: { shirt: 0x24292f, hair: 0x3b2a20, pants: 0x3f4a66, accessory: 0x5fae6e, obi: 0x5fae6e, collar: 0xf1f1ea, pattern: 'seigaiha', patternColor: 0xa7adb7 }, tips: ['主頁檔名一定是 index.html', 'Settings → Pages → Branch 選 main、資料夾選 / (root) → Save', '更新時上傳同名檔案覆蓋即可'] },
+];
+const HELPERS = HELPER_INFO.map(h => ({ ...h, ch: makeChibi(h.look) }));
+for (const h of HELPERS) {
+  h.ch.position.set(h.x, .06, h.z);
+  h.ch.rotation.y = Math.random() * Math.PI * 2;
+  blockCircles.push({ x: h.x, z: h.z, r: .34 });
+}
+const centralGuide = makeChibi({ shirt: 0x9d543f, pants: 0x403f46, hair: 0x34251e, hat: 0xe2a84b, hatStyle: 'kasa', obi: 0x4b2c2a, collar: 0xf2e5cf, pattern: 'asanoha', patternColor: 0xe6ca83 });
+centralGuide.position.set(2.2, .06, -4.1);
+centralGuide.rotation.y = Math.PI;
+blockCircles.push({ x: 2.2, z: -4.1, r: .34 });
+
+// Seasonal particles are deliberately bounded for mobile performance.
+function particleField(season, count, color, kind) {
+  const geo = kind === 'petal' ? new THREE.PlaneGeometry(.3, .18) : new THREE.SphereGeometry(.1, 5, 4);
+  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color, transparent: true, opacity: .88, side: THREE.DoubleSide }), count);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const dummy = new THREE.Object3D(), states = [];
+  for (let i = 0; i < count; i++) {
+    const x = season.x + (Math.random() - .5) * 15, z = season.z + (Math.random() - .5) * 15, y = .4 + Math.random() * 8;
+    states.push({ x, y, z, phase: Math.random() * 6, speed: .5 + Math.random() * .8 });
+    dummy.position.set(x, y, z); dummy.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 2);
+    dummy.scale.setScalar(.7 + Math.random() * .8); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix);
+  }
+  scene.add(mesh); return { mesh, states, season, kind };
+}
+const petalField = particleField(spring, 72, 0xf3a9c2, 'petal');
+const leafField = particleField(autumn, 72, 0xd77843, 'leaf');
+const snowField = particleField(winter, 112, 0xffffff, 'snow');
+const steam = [];
+for (const [x, z] of [[-20.8,-5.5],[-20.2,-5.1],[-21.2,-4.8]]) {
+  const puff = new THREE.Mesh(new THREE.SphereGeometry(.22, 7, 6), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .28 }));
+  puff.position.set(x, .6, z); scene.add(puff); steam.push(puff);
+}
+const flag = box(.9, .55, .035, 0x47b7c9, 17.5, 2.6, -6.2);
+
+const $stat = $('stat');
+const UI = {
+  cur: null,
+  open: () => document.querySelector('.mask.on') !== null,
+  refresh() {
+    const answered = spots.filter(s => s.first !== null).length;
+    const firstOk = spots.filter(s => s.first === true).length;
+    $stat.textContent = `答題 ${answered} / 6　第一次就答對 ${firstOk} 題`;
+    $('dots').innerHTML = spots.map(s => `<span class="${s.state || ''}">${s.state === 'ok' ? '✓' : s.state === 'bad' ? '✗' : s.id}</span>`).join('');
+    spots.forEach(s => s.ring.material.color.set(s.state === 'ok' ? 0x5fae6e : s.state === 'bad' ? 0xd9483b : s.tint));
+  },
+  quiz(spot) {
+    if (spot.state === 'ok') return;
+    const q = QUIZ[spot.id], order = [0, 1, 2, 3];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]];
+    }
+    UI.cur = spot;
+    $('quizCard').innerHTML = `<span class="tag">第 ${spot.id} 題・${spot.name}</span>${spot.state === 'bad' ? ' <span class="tag" style="background:#d9483b">再試一次</span>' : ''}
+      <h2>${q.q}</h2>${order.map((answer, i) => `<button class="opt" data-answer="${answer}"><i>${i + 1}</i><span>${q.opts[answer]}</span></button>`).join('')}
+      <div class="fb" id="fb"></div><button class="btn" id="qClose">稍後再答</button>`;
+    $('quizCard').querySelectorAll('.opt').forEach(button => button.onclick = () => UI.answer(Number(button.dataset.answer)));
+    $('qClose').onclick = () => UI.close('mQuiz');
+    $('mQuiz').classList.add('on');
+  },
+  answer(answer) {
+    const spot = UI.cur;
+    if (!spot || spot.quizBusy) return;
+    const q = QUIZ[spot.id], helper = HELPERS.find(h => h.q === spot.id), correct = answer === 0;
+    spot.quizBusy = true;
+    if (spot.first === null) spot.first = correct;
+    spot.state = correct ? 'ok' : 'bad';
+    $('quizCard').querySelectorAll('.opt').forEach(button => {
+      const value = Number(button.dataset.answer);
+      button.disabled = true;
+      if (correct && value === 0) button.classList.add('ok');
+      if (!correct && value === answer) button.classList.add('bad');
+    });
+    const feedback = $('fb');
+    feedback.className = `fb ${correct ? 'ok' : 'bad'}`;
+    feedback.innerHTML = correct
+      ? `✅ <b>答對了！</b>${q.exp}`
+      : `🤔 <b>差一點！</b>可以去找附近的 💡<b>${helper.name}</b>（${helper.role}）聽重點，再回來重新作答。`;
+    $('qClose').textContent = '繼續';
+    spot.quizBusy = false;
+    UI.cur = correct ? null : spot;
+    UI.refresh();
+  },
+  close(id) {
+    $(id).classList.remove('on');
+    if (id === 'mQuiz' && spots.every(s => s.state === 'ok')) setTimeout(UI.end, 350);
+  },
+  help() {
+    $('helpCard').innerHTML = `<span class="tag" style="background:#f2c230;color:#26262c">💡 HELP</span><h2>五島四季・提示角色</h2>` +
+      HELPERS.map(h => {
+        const spot = spots.find(s => s.id === h.q);
+        const island = spot.island;
+        return `<div class="hcard"><div class="av" style="background:${h.color}">${h.name[0]}</div>
+          <div><b>${h.name}</b> <em>${h.role}</em><small>${island}「${spot.name}」・第 ${h.q} 題 ${spot.state === 'ok' ? '✓' : spot.state === 'bad' ? '（還沒答對）' : ''}</small>
+          <ul>${h.tips.map(t => `<li>${t}</li>`).join('')}</ul></div><button class="go" data-q="${h.q}">帶我去</button></div>`;
+      }).join('') + `<button class="btn" id="hClose">關閉</button>`;
+    $('helpCard').querySelectorAll('.go').forEach(button => button.onclick = () => {
+      const helper = HELPERS.find(h => h.q === Number(button.dataset.q));
+      moveTo = { x: helper.x + 1.25, z: helper.z + .55 };
+      UI.close('mHelp');
+    });
+    $('hClose').onclick = () => UI.close('mHelp');
+    $('mHelp').classList.add('on');
+  },
+  near(helper) {
+    const el = $('near'), show = helper && !UI.open();
+    el.style.display = show ? 'block' : 'none';
+    $('tipline').style.display = show ? 'none' : '';
+    if (!show || el.dataset.helper === helper.name) return;
+    el.dataset.helper = helper.name;
+    el.innerHTML = `<div class="who"><div class="av" style="background:${helper.color}">${helper.name[0]}</div><b>${helper.name}</b><em>${helper.role}</em>
+      <span style="margin-left:auto;font-size:12px;color:#7b7b86">第 ${helper.q} 題的提示</span></div><ul>${helper.tips.map(t => `<li>${t}</li>`).join('')}</ul>`;
+  },
+  end() {
+    const firstOk = spots.filter(s => s.first === true).length;
+    $('endCard').innerHTML = `<span class="tag">漫遊完成！</span><h2>春夏秋冬四島都探索完成 🎉</h2>
+      <div style="font-size:14px;color:#6b6b75">第一次就答對</div><div class="big">${firstOk} / 6</div>` +
+      spots.map(s => `<div class="row"><span>第 ${s.id} 題・${s.name}</span><span>${s.first ? '✅ 一次答對' : '🔁 看提示後答對'}</span></div>`).join('') +
+      `<button class="btn" id="again">再漫遊一次</button>`;
+    $('again').onclick = () => {
+      spots.forEach(s => { s.state = null; s.first = null; s.wasIn = false; });
+      player.position.set(0, .06, 1); dog.position.set(0, .06, 2.5);
+      moveTo = null; UI.refresh(); UI.close('mEnd');
+    };
+    $('mEnd').classList.add('on');
+  },
+};
+UI.refresh();
+$('startBtn').onclick = () => UI.close('mIntro');
+$('helpBtn').onclick = () => UI.help();
+addEventListener('keydown', event => {
+  if ($('mQuiz').classList.contains('on')) {
+    const n = Number(event.key), buttons = [...$('quizCard').querySelectorAll('.opt')];
+    if (n >= 1 && n <= 4 && buttons[n - 1] && !buttons[n - 1].disabled) buttons[n - 1].click();
+    if (event.key === 'Enter' || event.key === 'Escape') $('qClose').click();
+    return;
+  }
+  if (event.key === 'Enter' && $('mIntro').classList.contains('on')) $('startBtn').click();
+  if (event.key === 'Escape') ['mHelp', 'mIntro'].forEach(id => UI.close(id));
+  if ((event.key === 'h' || event.key === 'H') && !UI.open()) UI.help();
+});
+
+const target = new THREE.Vector3(0, 0, 0);
+let moveTo = null;
+const screenRight = new THREE.Vector3(), screenUp = new THREE.Vector3();
+const raycaster = new THREE.Raycaster();
+const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -.06);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); fitCamera(); });
+
+new p5(p => {
+  const FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
+  const clickTargets = [];
+  const touchPoints = new Map();
+  const touchStarts = new Map();
+  let downX = 0, downY = 0, dragging = false, skipPointer = false;
+  let pinchDistance = null, pinchDetected = false, suppressTouchRelease = false;
+  p.setup = () => {
+    const canvas = p.createCanvas(p.windowWidth, p.windowHeight);
+    canvas.parent('hud'); p.textFont(FONT);
+    canvas.elt.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch' || UI.open()) return;
+      if (touchPoints.size === 0) { pinchDetected = false; pinchDistance = null; suppressTouchRelease = false; }
+      touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      touchStarts.set(event.pointerId, { x: event.clientX, y: event.clientY, moved: false });
+      if (touchPoints.size >= 2) {
+        pinchDetected = true; dragging = false; moveTo = null;
+        for (const start of touchStarts.values()) start.moved = true;
+        const [a, b] = [...touchPoints.values()];
+        pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    }, { passive: true });
+    canvas.elt.addEventListener('pointermove', event => {
+      if (!touchPoints.has(event.pointerId)) return;
+      touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const start = touchStarts.get(event.pointerId);
+      if (start && Math.hypot(start.x - event.clientX, start.y - event.clientY) > 6) start.moved = true;
+      if (touchPoints.size < 2 || UI.open()) return;
+      const [a, b] = [...touchPoints.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDistance !== null) zoomTarget = p.constrain(zoomTarget - (distance - pinchDistance) * .06, 18, 68);
+      pinchDistance = distance; dragging = false; moveTo = null;
+      event.preventDefault();
+    }, { passive: false });
+    const releaseTouch = event => {
+      if (!touchPoints.delete(event.pointerId)) return;
+      const start = touchStarts.get(event.pointerId);
+      touchStarts.delete(event.pointerId);
+      if (start && !start.moved && !pinchDetected && !UI.open()) {
+        const bounds = canvas.elt.getBoundingClientRect();
+        moveFromScreen(
+          (event.clientX - bounds.left) * p.width / bounds.width,
+          (event.clientY - bounds.top) * p.height / bounds.height
+        );
+        suppressTouchRelease = true;
+      }
+      if (touchPoints.size < 2) pinchDistance = null;
+    };
+    canvas.elt.addEventListener('pointerup', releaseTouch);
+    canvas.elt.addEventListener('pointercancel', releaseTouch);
+  };
+  p.windowResized = () => p.resizeCanvas(p.windowWidth, p.windowHeight);
+  const toScreen = (x, y, z) => {
+    const point = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (point.x + 1) * .5 * p.width, y: (1 - point.y) * .5 * p.height };
+  };
+  const onUI = event => UI.open() || (event?.target?.closest && event.target.closest('.ui'));
+  const moveFromScreen = (x, y) => {
+    if (UI.open()) return;
+    const hit = clickTargets.find(item => x >= item.x && x <= item.x + item.w && y >= item.y && y <= item.y + item.h);
+    if (hit) {
+      moveTo = hit.spot ? { x: hit.spot.x, z: hit.spot.z } : { x: hit.helper.x + 1.25, z: hit.helper.z + .55 };
+      return;
+    }
+    raycaster.setFromCamera(new THREE.Vector2(x / p.width * 2 - 1, -(y / p.height) * 2 + 1), camera);
+    const point = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(ground, point) && walkable(point.x, point.z)) moveTo = { x: point.x, z: point.z };
+  };
+
+  p.mousePressed = event => {
+    if (touchPoints.size === 0) pinchDetected = false;
+    suppressTouchRelease = false;
+    skipPointer = onUI(event);
+    downX = p.mouseX; downY = p.mouseY; dragging = false;
+    if (!skipPointer) return false;
+  };
+  p.mouseDragged = () => {
+    if (pinchDetected || touchPoints.size >= 2) { dragging = false; return false; }
+    if (skipPointer) return;
+    if (Math.hypot(p.mouseX - downX, p.mouseY - downY) > 5) dragging = true;
+    if (!dragging) return false;
+    yawTarget -= (p.mouseX - p.pmouseX) * .008;
+    pitchTarget = p.constrain(pitchTarget + (p.mouseY - p.pmouseY) * .006, PITCH_MIN, PITCH_MAX);
+    return false;
+  };
+  p.mouseReleased = () => {
+    if (suppressTouchRelease) { suppressTouchRelease = false; return false; }
+    if (pinchDetected) { dragging = false; return false; }
+    if (skipPointer) { skipPointer = false; return; }
+    if (dragging) { dragging = false; return false; }
+    moveFromScreen(p.mouseX, p.mouseY);
+    return false;
+  };
+  p.mouseWheel = event => {
+    if (UI.open()) return;
+    zoomTarget = p.constrain(zoomTarget + event.delta * .025, 18, 68);
+    return false;
+  };
+  p.keyPressed = () => {
+    if (UI.open()) return;
+    if (p.keyCode === 32) {
+      const spot = spots.find(s => s.state !== 'ok' &&
+        Math.hypot(s.x - player.position.x, s.z - player.position.z) < (s.radius ?? 1.3));
+      if (spot) UI.quiz(spot);
+      return false;
+    }
+    if (p.key === 'q' || p.key === 'Q') yawTarget -= Math.PI / 2;
+    if (p.key === 'e' || p.key === 'E') yawTarget += Math.PI / 2;
+    if (p.key === 'r' || p.key === 'R') {
+      yawTarget = YAW0 + Math.round((camYaw - YAW0) / (Math.PI * 2)) * Math.PI * 2;
+      pitchTarget = PITCH0; zoomTarget = 58;
+    }
+    if ([32, 37, 38, 39, 40].includes(p.keyCode)) return false;
+  };
+
+  function tryMove(character, dx, dz) {
+    const x = character.position.x, z = character.position.z;
+    if (isFree(x + dx, z + dz)) { character.position.x += dx; character.position.z += dz; return true; }
+    if (isFree(x + dx, z)) { character.position.x += dx; return true; }
+    if (isFree(x, z + dz)) { character.position.z += dz; return true; }
+    return false;
+  }
+  function updateParticles(field, dt, t, sway = .35) {
+    const dummy = new THREE.Object3D();
+    field.states.forEach((state, index) => {
+      state.y -= dt * state.speed * (field.kind === 'snow' ? 1.4 : .8);
+      state.x += Math.sin(t + state.phase) * dt * sway;
+      state.z += Math.cos(t * .7 + state.phase) * dt * sway * .55;
+      if (state.y < .12) {
+        state.y = 7 + Math.random() * 2;
+        state.x = field.season.x + (Math.random() - .5) * 15;
+        state.z = field.season.z + (Math.random() - .5) * 15;
+      }
+      dummy.position.set(state.x, state.y, state.z);
+      dummy.rotation.set(Math.sin(t + state.phase), t * .6 + state.phase, Math.cos(t * .8 + state.phase));
+      const scale = field.kind === 'snow' ? .8 : .65 + Math.sin(t * 2 + state.phase) * .18;
+      dummy.scale.setScalar(scale); dummy.updateMatrix(); field.mesh.setMatrixAt(index, dummy.matrix);
+    });
+    field.mesh.instanceMatrix.needsUpdate = true;
+  }
+  function update(dt, t) {
+    let kx = 0, ky = 0;
+    if (p.keyIsDown(p.LEFT_ARROW) || p.keyIsDown(65)) kx--;
+    if (p.keyIsDown(p.RIGHT_ARROW) || p.keyIsDown(68)) kx++;
+    if (p.keyIsDown(p.UP_ARROW) || p.keyIsDown(87)) ky++;
+    if (p.keyIsDown(p.DOWN_ARROW) || p.keyIsDown(83)) ky--;
+    if (p.keyIsDown(187) || p.keyIsDown(107) || p.keyIsDown(61)) zoomTarget = Math.max(18, zoomTarget - 18 * dt);
+    if (p.keyIsDown(189) || p.keyIsDown(109) || p.keyIsDown(173)) zoomTarget = Math.min(68, zoomTarget + 18 * dt);
+    screenRight.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+    screenUp.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+    if (UI.open()) { kx = ky = 0; moveTo = null; }
+    let mx = 0, mz = 0;
+    if (kx || ky) {
+      moveTo = null;
+      mx = screenRight.x * kx + screenUp.x * ky;
+      mz = screenRight.z * kx + screenUp.z * ky;
+    } else if (moveTo) {
+      mx = moveTo.x - player.position.x; mz = moveTo.z - player.position.z;
+      if (Math.hypot(mx, mz) < .16) { moveTo = null; mx = mz = 0; }
+    }
+    const length = Math.hypot(mx, mz);
+    if (length > 0) {
+      const moved = tryMove(player, mx / length * 4.5 * dt, mz / length * 4.5 * dt);
+      if (!moved && moveTo) moveTo = null;
+      faceTo(player, mx, mz); animateWalk(player, 1, dt);
+    } else animateWalk(player, 0, dt);
+    playerRing.position.set(player.position.x, .1, player.position.z);
+
+    const behindX = Math.sin(player.rotation.y), behindZ = Math.cos(player.rotation.y);
+    const dogX = player.position.x - behindX * 1.45, dogZ = player.position.z - behindZ * 1.45;
+    const dogDx = dogX - dog.position.x, dogDz = dogZ - dog.position.z, dogDistance = Math.hypot(dogDx, dogDz);
+    if (dogDistance > .28) {
+      const amount = Math.min(6, 2 + dogDistance * 3) * dt;
+      tryMove(dog, dogDx / dogDistance * Math.min(amount, dogDistance), dogDz / dogDistance * Math.min(amount, dogDistance));
+      faceTo(dog, dogDx, dogDz); dog.userData.phase += dt * 12;
+    }
+    dog.userData.legs.forEach((leg, i) => leg.rotation.x = Math.sin(dog.userData.phase + (i % 3 ? Math.PI : 0)) * .5);
+    dog.userData.tail.rotation.y = Math.sin(t * 9) * .55;
+
+    spots.forEach(spot => {
+      const inside = Math.hypot(spot.x - player.position.x, spot.z - player.position.z) < (spot.radius ?? 1.3);
+      if (inside && !spot.wasIn && spot.state !== 'ok' && !UI.open()) UI.quiz(spot);
+      spot.wasIn = inside;
+      spot.ring.scale.setScalar(spot.state === 'ok' ? 1 : 1 + Math.sin(t * 3 + spot.id) * .08);
+    });
+    let nearby = null;
+    HELPERS.forEach(helper => {
+      const dx = player.position.x - helper.x, dz = player.position.z - helper.z, distance = Math.hypot(dx, dz);
+      if (distance < 2.4) {
+        nearby = helper;
+        const desired = Math.atan2(dx, dz), difference = Math.atan2(Math.sin(desired - helper.ch.rotation.y), Math.cos(desired - helper.ch.rotation.y));
+        helper.ch.rotation.y += difference * Math.min(1, dt * 6);
+        helper.ch.userData.armL.rotation.z = -2.2 - Math.sin(t * 7) * .25;
+      } else helper.ch.userData.armL.rotation.z = 0;
+    });
+    UI.near(nearby);
+    target.lerp(new THREE.Vector3(player.position.x, 0, player.position.z), 1 - Math.pow(.02, dt));
+    const smooth = 1 - Math.pow(.004, dt);
+    camYaw += (yawTarget - camYaw) * smooth;
+    camPitch += (pitchTarget - camPitch) * smooth;
+    viewSize += (zoomTarget - viewSize) * smooth;
+    fitCamera();
+    camera.position.set(
+      target.x + CAM_DIST * Math.cos(camPitch) * Math.sin(camYaw),
+      CAM_DIST * Math.sin(camPitch),
+      target.z + CAM_DIST * Math.cos(camPitch) * Math.cos(camYaw)
+    );
+    camera.lookAt(target);
+    sun.position.copy(target).add(new THREE.Vector3(18, 32, 15));
+    sun.target.position.copy(target);
+    waterMarks.forEach(mark => {
+      mark.position.x += dt * .34;
+      if (mark.position.x > 54) mark.position.x = -54;
+      mark.scale.x = .7 + .25 * Math.sin(t + mark.userData.phase);
+    });
+    updateParticles(petalField, dt, t, .45);
+    updateParticles(leafField, dt, t, .28);
+    updateParticles(snowField, dt, t, .18);
+    steam.forEach((puff, i) => {
+      puff.position.y = .45 + ((t * .3 + i * .32) % 1.7);
+      puff.material.opacity = .24 * (1 - (puff.position.y - .45) / 1.7);
+      puff.scale.setScalar(.8 + puff.position.y * .17);
+    });
+    flag.rotation.y = Math.sin(t * 2) * .25;
+  }
+  function pill(x, y, label, num, state, tint) {
+    p.textSize(13); p.textStyle(p.BOLD);
+    const width = p.textWidth(label) + 46, height = 29, left = x - width / 2, top = y - height;
+    p.noStroke(); p.fill(0, 0, 0, 38); p.rect(left + 1, top + 3, width, height, 15);
+    p.fill(255); p.rect(left, top, width, height, 15);
+    p.fill(state === 'ok' ? '#5fae6e' : state === 'bad' ? '#d9483b' : `#${tint.toString(16).padStart(6, '0')}`);
+    p.circle(left + 15, top + 14.5, 21);
+    p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.text(state === 'ok' ? '✓' : state === 'bad' ? '✗' : num, left + 15, top + 15);
+    p.fill('#33333a'); p.textAlign(p.LEFT, p.CENTER); p.text(label, left + 30, top + 15);
+    p.stroke(255); p.strokeWeight(2); p.line(x, y, x, y + 12); p.noStroke();
+    return { x: left, y: top, w: width, h: height };
+  }
+  function drawHUD(t) {
+    p.clear(); clickTargets.length = 0;
+    const compactOverview = p.width < 600 && viewSize > 42;
+    islandLabels.forEach(island => {
+      const point = toScreen(island.x, 0, island.z + (island.key === 'center' ? 7.2 : 6.1));
+      const label = island.key === 'center' ? '中央・四季交流' : island.name.replace('島・', '・');
+      p.textStyle(p.BOLD); p.textSize(13);
+      const w = p.textWidth(label) + 26, h = 29, x = point.x - w / 2, y = point.y;
+      p.noStroke(); p.fill(38, 38, 44, 205); p.rect(x, y, w, h, 15);
+      p.fill(255); p.textAlign(p.CENTER, p.CENTER); p.text(label, point.x, y + h / 2);
+    });
+    if (compactOverview) return;
+    spots.forEach(spot => {
+      const point = toScreen(spot.x, 2.3, spot.z);
+      const label = pill(point.x, point.y + Math.sin(t * 2 + spot.id) * 2.5, `第${spot.id}題 ${spot.name}`, String(spot.id), spot.state, spot.tint);
+      clickTargets.push({ ...label, spot });
+    });
+    HELPERS.forEach((helper, index) => {
+      const point = toScreen(helper.x, 2.65, helper.z), y = point.y + Math.sin(t * 3 + index) * 2 - 20;
+      p.textSize(12); p.textStyle(p.BOLD);
+      const w = p.textWidth(helper.name) + 39, left = point.x - w / 2 + 20, top = y - 27;
+      p.noStroke(); p.fill(0, 0, 0, 38); p.rect(left + 1, top + 3, w, 26, 13);
+      p.fill('#f2c230'); p.rect(left, top, w, 26, 13);
+      p.fill('#292a31'); p.circle(left + 14, top + 13, 19);
+      p.fill('#f2c230'); p.textAlign(p.CENTER, p.CENTER); p.text('?', left + 14, top + 13);
+      p.fill('#292a31'); p.textAlign(p.LEFT, p.CENTER); p.text(helper.name, left + 28, top + 13);
+      p.triangle(point.x - 5, top + 25, point.x + 5, top + 25, point.x, top + 32);
+      clickTargets.push({ x: left, y: top, w, h: 26, helper });
+    });
+  }
+  p.draw = () => {
+    const dt = Math.min(p.deltaTime / 1000, .05), t = p.millis() / 1000;
+    update(dt, t);
+    renderer.render(scene, camera);
+    drawHUD(t);
+  };
+});
+</script>
+</body>
+</html>
