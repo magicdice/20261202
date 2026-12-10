@@ -54,14 +54,30 @@ function isRecord(value) { // 定義物件檢查函式。
 function isInRange(value, min, max) { // 定義數值範圍檢查函式。
   return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max; // 排除字串、NaN、無限值與越界數值。
 } // 結束數值範圍檢查函式。
+function isOnGameMap(x, z) { // 判斷座標是否位於五座島嶼或連接橋面上。
+  const centers = [[0, 0, 8.65], [0, -21, 7.65], [21, 0, 7.65], [0, 21, 7.65], [-21, 0, 7.65]]; // 記錄各島中心與實際可行走半徑。
+  if (centers.some(([cx, cz, halfSize]) => Math.abs(x - cx) <= halfSize && Math.abs(z - cz) <= halfSize)) return true; // 判斷是否位於島嶼可行走區。
+  const bridgeStart = 7.35, bridgeEnd = 14.05, bridgeHalfWidth = 1.3; // 記錄橋面的座標範圍。
+  const horizontalBridge = Math.abs(z) <= bridgeHalfWidth && ((x >= bridgeStart && x <= bridgeEnd) || (x <= -bridgeStart && x >= -bridgeEnd)); // 判斷東西向橋面。
+  const verticalBridge = Math.abs(x) <= bridgeHalfWidth && ((z >= bridgeStart && z <= bridgeEnd) || (z <= -bridgeStart && z >= -bridgeEnd)); // 判斷南北向橋面。
+  return horizontalBridge || verticalBridge; // 島嶼與橋面以外均視為不在地圖上。
+} // 結束遊戲地圖範圍判斷。
 // 將格式錯誤的事件回覆給該玩家，不影響其他連線。
 function reject(socket, message) { // 定義事件拒絕回覆函式。
   socket.emit('error', { message }); // 傳送可讀取的錯誤訊息。
 } // 結束事件拒絕回覆函式。
-// 整理目前排行榜，並以答對題數、首答答對數與完成順序排序。
+// 整理目前排行榜，並以完成順序或即時答題進度排序。
 function getRank() { // 定義排行榜產生函式。
   return [...players.values()] // 複製目前玩家資料供排序。
-    .sort((a, b) => b.correct - a.correct || b.firstCorrect - a.firstCorrect || (a.finishOrder || Infinity) - (b.finishOrder || Infinity) || a.joinedAt - b.joinedAt) // 使用穩定且明確的排名條件。
+    .filter(player => player.connected && player.onMap) // 僅保留在線且位於島嶼或橋面上的玩家。
+    .sort((a, b) => { // 先依完成順序排列已完成者，再依即時答題進度排列其他玩家。
+      if (a.finishOrder !== null || b.finishOrder !== null) { // 先比較是否已完成六題。
+        if (a.finishOrder === null) return 1; // 未完成者排在已完成者之後。
+        if (b.finishOrder === null) return -1; // 已完成者排在未完成者之前。
+        return a.finishOrder - b.finishOrder; // 已完成者依伺服器記錄的完成順序排列。
+      } // 結束已完成玩家排序。
+      return b.correct - a.correct || b.firstCorrect - a.firstCorrect || a.joinedAt - b.joinedAt; // 其餘玩家依答對數、首答數與加入時間排序。
+    }) // 結束排行榜排序。
     .map((player, index) => ({ // 轉成對外公開的排行榜欄位。
       rank: index + 1, // 加上名次。
       id: player.id, // 提供連線識別碼。
@@ -79,10 +95,17 @@ function getRank() { // 定義排行榜產生函式。
 function broadcastRank() { // 定義排行榜廣播函式。
   io.emit('rank', getRank()); // 傳送排行榜給所有連線。
 } // 結束排行榜廣播函式。
+function reindexFinishOrder() { // 只依目前仍在地圖上的完成者重排完成順序。
+  const completed = [...players.values()] // 複製目前玩家資料供排序。
+    .filter(player => player.connected && player.onMap && player.finishedAt !== null) // 只保留仍在地圖上且已完成的玩家。
+    .sort((a, b) => a.finishedAt - b.finishedAt || a.finishOrder - b.finishOrder); // 依伺服器完成時間與原順序排列。
+  completed.forEach((player, index) => { player.finishOrder = index + 1; }); // 重新編列連續的完成順序。
+  completionOrder = completed.length; // 更新目前有效的完成者數量。
+} // 結束完成順序重排。
 // 排行榜與位置同步共用玩家資料，但位置只包括在線玩家。
 function getPositions() { // 定義位置資料產生函式。
   return [...players.values()] // 讀取目前玩家資料。
-    .filter(player => player.connected) // 排除已離線玩家的位置。
+    .filter(player => player.connected && player.onMap) // 排除離線及不在地圖上的玩家。
     .map(player => ({ id: player.id, nickname: player.nickname, characterId: player.characterId, color: player.color, x: player.x, z: player.z, facing: player.facing })); // 傳送位置、顏色與姓名標示所需欄位。
 } // 結束位置資料產生函式。
 // 設定允許的角色編號範圍為 0 至 5。
@@ -105,6 +128,8 @@ const MIN_FACING = -Math.PI * 2; // 最小面向角度。
 const MAX_FACING = Math.PI * 2; // 最大面向角度。
 // 處理玩家連線與遊戲事件。
 io.on('connection', socket => { // 註冊新玩家連線處理函式。
+  socket.emit('rank', getRank()); // 讓尚未設定暱稱的連線也能查看島上即時排行榜。
+  socket.emit('positions', getPositions()); // 同步目前島上玩家，但不將此連線列入名單。
   socket.on('join', data => { // 接收加入遊戲事件。
     if (!isRecord(data) || typeof data.nickname !== 'string' || typeof data.characterId !== 'number' || typeof data.color !== 'string') return reject(socket, '加入資料格式錯誤'); // 驗證暱稱、角色與顏色的基本型別。
     const nickname = data.nickname.trim(); // 移除暱稱前後空白。
@@ -127,8 +152,10 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
       firstCorrect: 0, // 設定初始首答答對題數。
       joinedAt, // 保存伺服器加入時間。
       connected: true, // 標記玩家在線。
+      onMap: true, // 加入時出生於中央島。
       finishOrder: null, // 尚未完成答題。
       durationMs: null, // 尚無完成用時。
+      finishedAt: null, // 尚無伺服器完成時間。
     }); // 結束玩家資料建立。
     socket.emit('joined', { id: socket.id, roundStartedAt, x: spawn.x, z: spawn.z }); // 回覆加入成功、開始時間與出生位置。
     broadcastRank(); // 新玩家加入後更新排行榜。
@@ -141,10 +168,26 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
     player.x = data.x; // 更新玩家 x 座標。
     player.z = data.z; // 更新玩家 z 座標。
     player.facing = data.facing; // 更新玩家面向角度。
+    const wasOnMap = player.onMap; // 保存移動前是否位於遊戲地圖。
+    player.onMap = isOnGameMap(player.x, player.z); // 依伺服器地圖範圍更新玩家所在狀態。
+    if (wasOnMap && !player.onMap) { // 玩家離開島嶼與橋面時清除本局排名資料。
+      player.correct = 0; // 清除答對題數。
+      player.firstCorrect = 0; // 清除首次答對題數。
+      player.finishOrder = null; // 清除完成順序。
+      player.durationMs = null; // 清除完成用時。
+      player.finishedAt = null; // 清除完成時間紀錄。
+      reindexFinishOrder(); // 移除離島玩家對其他人的完成順序影響。
+      broadcastRank(); // 玩家離開地圖後立即更新排行榜。
+    } // 結束離開地圖處理。
+    if (!wasOnMap && player.onMap) { // 玩家重新回到島嶼時重新開始計分。
+      player.joinedAt = Date.now(); // 以伺服器時間重新記錄本次開始時間。
+      broadcastRank(); // 玩家回到地圖後立即加入排行榜。
+    } // 結束返回地圖處理。
   }); // 結束 move 事件處理。
   socket.on('progress', data => { // 接收答題進度事件。
     const player = players.get(socket.id); // 讀取已加入的玩家。
     if (!player) return reject(socket, '請先加入遊戲'); // 未加入的連線不可送出進度。
+    if (!player.onMap) return reject(socket, '請回到島嶼或橋面後再記錄答題進度'); // 不在地圖上的玩家不記錄成績。
     if (!isRecord(data) || !Number.isInteger(data.correct) || !Number.isInteger(data.firstCorrect) || !isInRange(data.correct, 0, 6) || !isInRange(data.firstCorrect, 0, 6) || data.firstCorrect > data.correct) return reject(socket, '答題進度必須介於 0 至 6，且首次答對不可多於答對題數'); // 驗證進度欄位與數值範圍。
     if (data.correct < player.correct || data.firstCorrect < player.firstCorrect) return reject(socket, '答題進度不可倒退'); // 防止進度倒退。
     if (player.finishOrder !== null && (data.correct !== player.correct || data.firstCorrect !== player.firstCorrect)) return reject(socket, '完成答題後不可再修改進度'); // 鎖定完成後的成績與排名。
@@ -155,6 +198,7 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
       const finishedAt = Date.now(); // 以伺服器時間記下完成時間。
       player.finishOrder = ++completionOrder; // 以伺服器收到事件的順序決定名次。
       player.durationMs = Math.max(0, finishedAt - player.joinedAt); // 以伺服器加入時間計算用時。
+      player.finishedAt = finishedAt; // 保存伺服器完成時間供有效玩家重新排序。
     } // 結束完成資訊紀錄。
     if (changed) broadcastRank(); // 排行榜資料改變時才廣播。
   }); // 結束 progress 事件處理。
@@ -172,8 +216,9 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
   }); // 結束 reset 事件處理。
   socket.on('disconnect', () => { // 接收玩家離線事件。
     const player = players.get(socket.id); // 讀取離線玩家資料。
-    if (!player || !player.connected) return; // 忽略未加入或已離線的連線。
-    player.connected = false; // 保留成績並標記玩家離線。
+    if (!player) return; // 忽略尚未加入的連線。
+    players.delete(socket.id); // 離線玩家不保留排名或完成紀錄。
+    reindexFinishOrder(); // 移除離線玩家後重新排列仍有效的完成順序。
     io.emit('positions', getPositions()); // 移除該玩家的即時位置。
     broadcastRank(); // 更新排行榜上的在線狀態。
   }); // 結束 disconnect 事件處理。

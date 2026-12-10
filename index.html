@@ -24,6 +24,24 @@
   #dots span.bad { background: #d9483b; color: #fff; }
   #helpBtn { top: 16px; right: 16px; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--yellow); color: var(--ink); font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 #c99b17, 0 8px 18px #26262c25; }
   #helpBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c99b17; }
+  #rankPanel { top: 68px; right: 16px; width: min(290px, calc(100vw - 32px)); max-height: 42vh; overflow: auto; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.96); box-shadow: 0 6px 18px #26262c20; pointer-events: auto; }
+  #rankHeader { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  #rankPanel h2 { margin: 0; font-size: 15px; }
+  #rankToggle { display: grid; flex: none; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: #f2c230; color: var(--ink); font-size: 20px; font-weight: 900; line-height: 1; cursor: pointer; }
+  #rankToggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  #rankPanel.collapsed { width: auto; max-height: none; overflow: visible; padding: 0; border-radius: 50%; background: transparent; box-shadow: none; }
+  #rankPanel.collapsed #rankHeader { margin: 0; }
+  #rankPanel.collapsed h2 { display: none; }
+  #rankPanel.collapsed #rankToggle { width: 44px; height: 44px; border-radius: 50%; font-size: 24px; box-shadow: 0 4px 12px #26262c30; }
+  #rankPanel.collapsed #rankList { display: none; }
+  #rankList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .rank-item { display: grid; grid-template-columns: 24px 12px minmax(0, 1fr); gap: 7px; align-items: center; padding: 6px 7px; border-radius: 9px; background: #f7f5f0; }
+  .rank-item.mine { outline: 2px solid var(--yellow); }
+  .rank-number { color: #777; font-size: 12px; font-weight: 900; text-align: center; }
+  .rank-color { width: 11px; height: 24px; border-radius: 6px; }
+  .rank-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-score { margin-top: 2px; color: #73727a; font-size: 11px; font-weight: 500; }
+  .rank-empty { padding: 6px 2px; color: #777; font-size: 12px; }
   #near { left: 50%; bottom: 16px; width: min(520px, calc(100vw - 32px)); padding: 14px 18px; transform: translateX(-50%); border-top: 6px solid var(--yellow); border-radius: 18px; background: #fff; box-shadow: 0 10px 30px #26262c30; display: none; }
   #near .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   #near .av, .hcard .av { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 900; }
@@ -70,6 +88,11 @@
     #dots { gap: 4px; margin-top: 6px; }
     #dots span { width: 20px; height: 20px; line-height: 20px; }
     #helpBtn { top: 10px; right: 10px; padding: 9px 12px; font-size: 13px; }
+    #rankPanel { top: 55px; right: 10px; width: min(230px, calc(100vw - 20px)); max-height: 30vh; padding: 9px 10px; }
+    #rankPanel h2 { font-size: 13px; }
+    #rankPanel.collapsed #rankToggle { width: 40px; height: 40px; font-size: 22px; }
+    .rank-item { gap: 5px; padding: 5px; }
+    .rank-name { font-size: 12px; }
     .card { padding: 18px; }
     .hcard { gap: 8px; padding: 10px; }
     .hcard .go { padding: 7px 9px; }
@@ -89,6 +112,13 @@
   <div id="dots"></div>
 </div>
 <button class="ui" id="helpBtn">💡 HELP 提示角色</button>
+<section class="ui" id="rankPanel" aria-live="polite">
+  <div id="rankHeader">
+    <h2>🏆 即時排行榜</h2>
+    <button id="rankToggle" type="button" aria-expanded="true" aria-controls="rankList" aria-label="收合即時排行榜">−</button>
+  </div>
+  <ol id="rankList"><li class="rank-empty">等待島上玩家加入</li></ol>
+</section>
 <div class="ui" id="near"></div>
 <div class="ui" id="tipline">點擊地面移動　走進季節島的圓圈開始答題　拖曳旋轉・雙指捏合 / 滾輪縮放</div>
 <div class="mask ui" id="mQuiz"><div class="card" id="quizCard"></div></div>
@@ -1015,6 +1045,50 @@ socket.on('reset', () => {
   UI.refresh();
   $('joinStatus').textContent = '老師已開啟新一局，請再次確認設定並加入。';
 });
+function renderRank(entries) {
+  const list = $('rankList');
+  list.replaceChildren();
+  if (!Array.isArray(entries) || entries.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'rank-empty';
+    empty.textContent = '目前沒有在島上的玩家';
+    list.append(empty);
+    return;
+  }
+  entries.forEach(entry => {
+    const row = document.createElement('li');
+    row.className = `rank-item${entry.id === socket.id ? ' mine' : ''}`;
+    const number = document.createElement('span');
+    number.className = 'rank-number';
+    number.textContent = String(entry.rank);
+    const swatch = document.createElement('span');
+    swatch.className = 'rank-color';
+    swatch.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(entry.color) ? entry.color : '#777777';
+    const details = document.createElement('div');
+    details.style.minWidth = '0';
+    const name = document.createElement('div');
+    name.className = 'rank-name';
+    name.textContent = entry.nickname;
+    const score = document.createElement('div');
+    score.className = 'rank-score';
+    score.textContent = entry.finishOrder === null
+      ? `答對 ${entry.correct} / 6　首答 ${entry.firstCorrect}`
+      : `完成第 ${entry.finishOrder} 名　${(entry.durationMs / 1000).toFixed(1)} 秒`;
+    details.append(name, score);
+    row.append(number, swatch, details);
+    list.append(row);
+  });
+}
+const rankPanel = $('rankPanel');
+const rankToggle = $('rankToggle');
+rankToggle.addEventListener('click', () => {
+  const collapsed = rankPanel.classList.toggle('collapsed');
+  rankToggle.setAttribute('aria-expanded', String(!collapsed));
+  rankToggle.setAttribute('aria-label', collapsed ? '展開即時排行榜' : '收合即時排行榜');
+  rankToggle.textContent = collapsed ? '🏆' : '−';
+});
+socket.on('rank', renderRank);
+socket.connect();
 setInterval(() => {
   if (!isJoined || !socket.connected) return;
   socket.emit('move', { x: player.position.x, z: player.position.z, facing: player.rotation.y });
