@@ -42,6 +42,27 @@
   .rank-name { overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
   .rank-score { margin-top: 2px; color: #73727a; font-size: 11px; font-weight: 500; }
   .rank-empty { padding: 6px 2px; color: #777; font-size: 12px; }
+  #chatToggle { left: 16px; bottom: 16px; border: 0; border-radius: 999px; padding: 10px 16px; background: #fff; color: var(--ink); font-weight: 900; box-shadow: 0 4px 12px #26262c30; cursor: pointer; }
+  #chatToggle:disabled { opacity: .6; cursor: not-allowed; }
+  #chatToggle:focus-visible, #chatClose:focus-visible, #chatInput:focus-visible, #chatSend:focus-visible { outline: 2px solid #2f6fb0; outline-offset: 2px; }
+  #chatPanel { left: 16px; bottom: 68px; display: none; width: min(340px, calc(100vw - 32px)); max-height: min(440px, 55vh); overflow: hidden; flex-direction: column; border-radius: 16px; background: rgba(255,255,255,.97); box-shadow: 0 8px 26px #26262c30; pointer-events: auto; }
+  #chatPanel.open { display: flex; }
+  #chatHeader { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #ebe6dc; }
+  #chatHeader h2 { margin: 0; font-size: 15px; }
+  #chatClose { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f1eee8; color: var(--ink); font-size: 20px; cursor: pointer; }
+  #chatMessages { display: flex; min-height: 100px; flex: 1; flex-direction: column; gap: 8px; overflow-y: auto; margin: 0; padding: 10px 12px; list-style: none; }
+  .chat-empty { margin: auto; color: #777; font-size: 13px; }
+  .chat-entry { overflow-wrap: anywhere; padding: 7px 9px; border-radius: 10px; background: #f7f5f0; font-size: 13px; line-height: 1.45; }
+  .chat-meta { display: flex; align-items: baseline; gap: 7px; margin-bottom: 2px; }
+  .chat-name { overflow: hidden; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-time { flex: none; color: #777; font-size: 10px; }
+  .chat-text { color: #37363d; white-space: pre-wrap; }
+  #chatForm { display: flex; gap: 7px; padding: 10px 12px 6px; border-top: 1px solid #ebe6dc; }
+  #chatInput { min-width: 0; flex: 1; padding: 8px 10px; border: 1px solid #d8d2c7; border-radius: 10px; font: inherit; font-size: 13px; }
+  #chatSend { flex: none; padding: 7px 11px; border: 0; border-radius: 10px; background: var(--yellow); color: var(--ink); font-weight: 900; cursor: pointer; }
+  #chatSend:disabled { opacity: .6; cursor: not-allowed; }
+  #chatStatus { min-height: 20px; margin: 0; padding: 0 12px 8px; color: #b8453f; font-size: 11px; }
+  .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
   #near { left: 50%; bottom: 16px; width: min(520px, calc(100vw - 32px)); padding: 14px 18px; transform: translateX(-50%); border-top: 6px solid var(--yellow); border-radius: 18px; background: #fff; box-shadow: 0 10px 30px #26262c30; display: none; }
   #near .who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   #near .av, .hcard .av { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 900; }
@@ -93,6 +114,8 @@
     #rankPanel.collapsed #rankToggle { width: 40px; height: 40px; font-size: 22px; }
     .rank-item { gap: 5px; padding: 5px; }
     .rank-name { font-size: 12px; }
+    #chatToggle { left: 10px; bottom: 10px; padding: 9px 13px; font-size: 13px; }
+    #chatPanel { left: 10px; bottom: 60px; width: min(320px, calc(100vw - 20px)); max-height: min(390px, 52vh); }
     .card { padding: 18px; }
     .hcard { gap: 8px; padding: 10px; }
     .hcard .go { padding: 7px 9px; }
@@ -118,6 +141,22 @@
     <button id="rankToggle" type="button" aria-expanded="true" aria-controls="rankList" aria-label="收合即時排行榜">−</button>
   </div>
   <ol id="rankList"><li class="rank-empty">等待島上玩家加入</li></ol>
+</section>
+<button class="ui" id="chatToggle" type="button" aria-expanded="false" aria-controls="chatPanel" disabled>💬 聊天</button>
+<section class="ui" id="chatPanel" aria-label="多人線上聊天" aria-hidden="true">
+  <div id="chatHeader">
+    <h2>💬 小鎮聊天室</h2>
+    <button id="chatClose" type="button" aria-label="關閉聊天室">×</button>
+  </div>
+  <ol id="chatMessages" aria-live="polite" aria-relevant="additions">
+    <li class="chat-empty">加入遊戲後即可聊天</li>
+  </ol>
+  <form id="chatForm">
+    <label class="visuallyHidden" for="chatInput">聊天訊息，最多 200 字</label>
+    <input id="chatInput" type="text" maxlength="400" autocomplete="off" placeholder="輸入訊息（最多 200 字）" disabled>
+    <button id="chatSend" type="submit" disabled>送出</button>
+  </form>
+  <p id="chatStatus" role="status" aria-live="polite"></p>
 </section>
 <div class="ui" id="near"></div>
 <div class="ui" id="tipline">點擊地面移動　走進季節島的圓圈開始答題　拖曳旋轉・雙指捏合 / 滾輪縮放</div>
@@ -1010,6 +1049,7 @@ function hideLocalPlayer() {
   player.visible = false;
   playerRing.visible = false;
   dog.visible = false;
+  setChatEnabled(false);
   $('mIntro').classList.add('on');
 }
 socket.on('connect', () => {
@@ -1030,6 +1070,7 @@ socket.on('joined', data => {
   dog.position.set(data.x, .06, data.z + 1.5);
   dog.visible = true;
   isJoined = true;
+  setChatEnabled(true);
   $('joinStatus').textContent = '';
   $('mIntro').classList.remove('on');
 });
@@ -1046,6 +1087,7 @@ socket.on('disconnect', () => {
 });
 socket.on('reset', () => {
   hideLocalPlayer();
+  renderChatHistory([]);
   serverFinished = false;
   spots.forEach(spot => { spot.state = null; spot.first = null; spot.wasIn = false; });
   UI.refresh();
@@ -1092,6 +1134,78 @@ rankToggle.addEventListener('click', () => {
   rankToggle.setAttribute('aria-expanded', String(!collapsed));
   rankToggle.setAttribute('aria-label', collapsed ? '展開即時排行榜' : '收合即時排行榜');
   rankToggle.textContent = collapsed ? '🏆' : '−';
+});
+const chatToggle = $('chatToggle');
+const chatPanel = $('chatPanel');
+const chatMessages = $('chatMessages');
+const chatInput = $('chatInput');
+const chatSend = $('chatSend');
+const CHAT_HISTORY_LIMIT = 50;
+function setChatPanelOpen(open) {
+  chatPanel.classList.toggle('open', open);
+  chatPanel.setAttribute('aria-hidden', String(!open));
+  chatToggle.setAttribute('aria-expanded', String(open));
+  if (open) chatInput.focus();
+}
+function setChatEnabled(enabled) {
+  chatToggle.disabled = !enabled;
+  chatInput.disabled = !enabled;
+  chatSend.disabled = !enabled;
+  if (!enabled) setChatPanelOpen(false);
+}
+function renderChatMessage(entry) {
+  if (!entry || typeof entry.nickname !== 'string' || typeof entry.message !== 'string') return;
+  const row = document.createElement('li');
+  row.className = 'chat-entry';
+  const meta = document.createElement('div');
+  meta.className = 'chat-meta';
+  const name = document.createElement('span');
+  name.className = 'chat-name';
+  name.textContent = entry.nickname;
+  name.style.color = /^#[0-9a-f]{6}$/i.test(entry.color) ? entry.color : '#292a31';
+  const time = document.createElement('time');
+  time.className = 'chat-time';
+  const sentAt = Number.isFinite(entry.sentAt) ? new Date(entry.sentAt) : new Date();
+  time.dateTime = sentAt.toISOString();
+  time.textContent = sentAt.toLocaleTimeString('zh-Hant', { hour: '2-digit', minute: '2-digit' });
+  const message = document.createElement('div');
+  message.className = 'chat-text';
+  message.textContent = entry.message;
+  meta.append(name, time);
+  row.append(meta, message);
+  chatMessages.append(row);
+  while (chatMessages.children.length > CHAT_HISTORY_LIMIT) chatMessages.firstElementChild.remove();
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+function renderChatHistory(entries) {
+  chatMessages.replaceChildren();
+  if (!Array.isArray(entries) || entries.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'chat-empty';
+    empty.textContent = isJoined ? '目前還沒有訊息，打聲招呼吧！' : '加入遊戲後即可聊天';
+    chatMessages.append(empty);
+    return;
+  }
+  entries.slice(-CHAT_HISTORY_LIMIT).forEach(renderChatMessage);
+}
+chatToggle.addEventListener('click', () => setChatPanelOpen(!chatPanel.classList.contains('open')));
+$('chatClose').addEventListener('click', () => setChatPanelOpen(false));
+$('chatForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const message = chatInput.value.trim();
+  if (!message || !isJoined || !socket.connected) return;
+  socket.emit('chat:send', { message });
+  chatInput.value = '';
+  $('chatStatus').textContent = '';
+});
+socket.on('chat:history', renderChatHistory);
+socket.on('chat:message', entry => {
+  const empty = chatMessages.querySelector('.chat-empty');
+  if (empty) empty.remove();
+  renderChatMessage(entry);
+});
+socket.on('chat:error', data => {
+  $('chatStatus').textContent = data?.message || '訊息傳送失敗，請再試一次。';
 });
 socket.on('rank', renderRank);
 socket.connect();
@@ -1393,7 +1507,7 @@ new p5(p => {
     return false;
   };
   p.keyPressed = () => {
-    if (UI.open()) return;
+    if (UI.open() || document.activeElement === chatInput) return;
     if (p.keyCode === 32) {
       const spot = spots.find(s => s.state !== 'ok' &&
         Math.hypot(s.x - player.position.x, s.z - player.position.z) < (s.radius ?? 1.3));
@@ -1436,12 +1550,13 @@ new p5(p => {
   }
   function update(dt, t) {
     let kx = 0, ky = 0;
-    if (p.keyIsDown(p.LEFT_ARROW) || p.keyIsDown(65)) kx--;
-    if (p.keyIsDown(p.RIGHT_ARROW) || p.keyIsDown(68)) kx++;
-    if (p.keyIsDown(p.UP_ARROW) || p.keyIsDown(87)) ky++;
-    if (p.keyIsDown(p.DOWN_ARROW) || p.keyIsDown(83)) ky--;
-    if (p.keyIsDown(187) || p.keyIsDown(107) || p.keyIsDown(61)) zoomTarget = Math.max(18, zoomTarget - 18 * dt);
-    if (p.keyIsDown(189) || p.keyIsDown(109) || p.keyIsDown(173)) zoomTarget = Math.min(68, zoomTarget + 18 * dt);
+    const chatFocused = document.activeElement === chatInput;
+    if (!chatFocused && (p.keyIsDown(p.LEFT_ARROW) || p.keyIsDown(65))) kx--;
+    if (!chatFocused && (p.keyIsDown(p.RIGHT_ARROW) || p.keyIsDown(68))) kx++;
+    if (!chatFocused && (p.keyIsDown(p.UP_ARROW) || p.keyIsDown(87))) ky++;
+    if (!chatFocused && (p.keyIsDown(p.DOWN_ARROW) || p.keyIsDown(83))) ky--;
+    if (!chatFocused && (p.keyIsDown(187) || p.keyIsDown(107) || p.keyIsDown(61))) zoomTarget = Math.max(18, zoomTarget - 18 * dt);
+    if (!chatFocused && (p.keyIsDown(189) || p.keyIsDown(109) || p.keyIsDown(173))) zoomTarget = Math.min(68, zoomTarget + 18 * dt);
     screenRight.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
     screenUp.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
     if (UI.open()) { kx = ky = 0; moveTo = null; }

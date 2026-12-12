@@ -44,6 +44,11 @@ const io = new Server(httpServer, { // 建立即時通訊伺服器。
 }); // 結束 Socket.IO 設定。
 // 玩家資料只存於此 Map，直到離線或老師重設遊戲。
 const players = new Map(); // 以 Socket.IO 連線識別碼保存玩家。
+const PLAYER_ROOM = 'players'; // 定義已加入玩家使用的聊天室房間。
+const CHAT_HISTORY_LIMIT = 50; // 限制記憶體中保留的最近聊天訊息數。
+const CHAT_MESSAGE_MAX_LENGTH = 200; // 限制單則聊天訊息長度。
+const CHAT_RATE_LIMIT_MS = 1000; // 設定單一玩家每則訊息至少間隔一秒。
+const chatHistory = []; // 僅在記憶體保存最近聊天訊息。
 let completionOrder = 0; // 記錄本局完成答題的先後順序。
 let roundStartedAt = Date.now(); // 以伺服器時間記錄本局開始時間。
 // 確認傳入值是一般物件，而不是陣列或空值。
@@ -128,6 +133,7 @@ const MIN_FACING = -Math.PI * 2; // 最小面向角度。
 const MAX_FACING = Math.PI * 2; // 最大面向角度。
 // 處理玩家連線與遊戲事件。
 io.on('connection', socket => { // 註冊新玩家連線處理函式。
+  let lastChatMessageAt = 0; // 記錄此連線上次成功傳送聊天訊息的伺服器時間。
   socket.emit('rank', getRank()); // 讓尚未設定暱稱的連線也能查看島上即時排行榜。
   socket.emit('positions', getPositions()); // 同步目前島上玩家，但不將此連線列入名單。
   socket.on('join', data => { // 接收加入遊戲事件。
@@ -157,10 +163,26 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
       durationMs: null, // 尚無完成用時。
       finishedAt: null, // 尚無伺服器完成時間。
     }); // 結束玩家資料建立。
+    socket.join(PLAYER_ROOM); // 將已加入遊戲的玩家加入聊天房間。
     socket.emit('joined', { id: socket.id, roundStartedAt, x: spawn.x, z: spawn.z }); // 回覆加入成功、開始時間與出生位置。
+    socket.emit('chat:history', chatHistory); // 傳送目前保留的最近聊天訊息。
     broadcastRank(); // 新玩家加入後更新排行榜。
     io.emit('positions', getPositions()); // 立即同步目前在線玩家的位置。
   }); // 結束 join 事件處理。
+  socket.on('chat:send', data => { // 接收玩家傳送聊天訊息事件。
+    const player = players.get(socket.id); // 讀取已加入的玩家資料。
+    if (!player || !player.connected) return socket.emit('chat:error', { message: '請先加入遊戲再聊天。' }); // 未加入遊戲的連線不可傳送訊息。
+    if (!isRecord(data) || typeof data.message !== 'string') return socket.emit('chat:error', { message: '訊息格式錯誤。' }); // 驗證訊息資料格式。
+    const messageText = data.message.trim(); // 移除訊息前後空白。
+    if (!messageText || [...messageText].length > CHAT_MESSAGE_MAX_LENGTH || /[\u0000-\u001f\u007f]/u.test(messageText)) return socket.emit('chat:error', { message: '訊息不可為空白、不可含控制字元，且最多 200 字。' }); // 限制訊息內容、控制字元與長度。
+    const sentAt = Date.now(); // 以伺服器時間記錄訊息時間。
+    if (sentAt - lastChatMessageAt < CHAT_RATE_LIMIT_MS) return socket.emit('chat:error', { message: '請稍候再傳送下一則訊息。' }); // 限制訊息頻率，避免洗版。
+    lastChatMessageAt = sentAt; // 更新成功傳送時間。
+    const chatMessage = { id: socket.id, nickname: player.nickname, color: player.color, message: messageText, sentAt }; // 僅使用伺服器驗證過的身分資料建立訊息。
+    chatHistory.push(chatMessage); // 將新訊息加入最近聊天記錄。
+    if (chatHistory.length > CHAT_HISTORY_LIMIT) chatHistory.shift(); // 超過保存上限時移除最舊訊息。
+    io.to(PLAYER_ROOM).emit('chat:message', chatMessage); // 廣播給所有已加入遊戲的玩家。
+  }); // 結束聊天訊息處理。
   socket.on('move', data => { // 接收玩家移動事件。
     const player = players.get(socket.id); // 讀取已加入的玩家。
     if (!player) return reject(socket, '請先加入遊戲'); // 未加入的連線不可移動。
@@ -208,9 +230,11 @@ io.on('connection', socket => { // 註冊新玩家連線處理函式。
     const expected = Buffer.from(TEACHER_KEY); // 將環境變數密碼轉成位元組。
     if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return reject(socket, '老師密碼錯誤'); // 以固定時間方式比較同長度密碼。
     players.clear(); // 清空本局所有玩家與排行榜。
+    chatHistory.length = 0; // 清空本局聊天記錄。
     completionOrder = 0; // 重設完成順序。
     roundStartedAt = Date.now(); // 以伺服器時間開始新一局。
     for (const connectedSocket of io.sockets.sockets.values()) connectedSocket.emit('reset', { roundStartedAt }); // 通知所有用戶重新加入新的一局。
+    io.to(PLAYER_ROOM).emit('chat:history', []); // 通知已加入玩家清空聊天訊息。
     io.emit('positions', []); // 清空所有玩家位置。
     broadcastRank(); // 廣播清空後的排行榜。
   }); // 結束 reset 事件處理。
