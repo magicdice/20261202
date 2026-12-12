@@ -962,7 +962,13 @@ function makeDog() {
   scene.add(g); return g;
 }
 const dog = makeDog(); dog.position.set(0, .06, 2.5); dog.visible = false;
-const socketURL = new URLSearchParams(location.search).get('server') || window.MULTIPLAYER_SERVER_URL || `${location.protocol}//${location.hostname}:3000`;
+const queryServerURL = new URLSearchParams(location.search).get('server');
+const configuredServerURL = window.MULTIPLAYER_SERVER_URL;
+const isLocalStaticServer = ['localhost', '127.0.0.1'].includes(location.hostname) && location.port !== '3000';
+const isGitHubPages = location.hostname.endsWith('.github.io');
+const localSocketURL = `${location.protocol}//${location.hostname}:3000`;
+const deployedSocketURL = 'https://game.dons.tw';
+const socketURL = queryServerURL || configuredServerURL || (isLocalStaticServer ? localSocketURL : (isGitHubPages ? deployedSocketURL : location.origin));
 const socket = window.io(socketURL, { autoConnect: false });
 function removeRemotePlayer(id) {
   const remote = remotePlayers.get(id);
